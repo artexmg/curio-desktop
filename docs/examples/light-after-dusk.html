@@ -12,8 +12,9 @@
     .curio-paper header strong{display:flex;align-items:center;gap:5px;font:700 32px/1 Georgia,serif;letter-spacing:-1.5px}
     .curio-paper header b{color:#b76345}
     .curio-paper header small{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6c7967}
+    .curio-paper .paper-intro{margin:clamp(24px,5cqi,56px) 0}
     .curio-paper h1{font:normal clamp(34px,7cqi,76px)/1.08 Georgia,serif;letter-spacing:-.035em;
-      text-wrap:balance;margin:clamp(24px,5cqi,56px) 0;color:#334733}
+      text-wrap:balance;margin:0;color:#334733}
     .curio-paper section{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
     .curio-paper article{border:1px solid #e1e4d8;border-radius:14px;background:#fffefa;
       overflow:hidden;padding:0 22px 22px;box-shadow:0 4px 14px #243d2706;min-width:0}
@@ -32,6 +33,12 @@
     .curio-paper h2{font:normal 26px/1.2 Georgia,serif;letter-spacing:-.4px;margin:0}
     .curio-paper h2 span{font:18px sans-serif;white-space:nowrap;color:#ad5536}
     .curio-paper p{white-space:pre-wrap;margin:14px 0 0;color:#455a4b}
+    .curio-paper .signature:not(:empty){border-left:3px solid #c87550;padding-left:15px;
+      margin-top:clamp(16px,2.5cqi,26px);max-width:68ch}
+    .curio-paper .byline{margin:0;font-size:14px;color:#61715a}
+    .curio-paper .byline bdi{font-weight:600;color:#334733}
+    .curio-paper .dedication{margin:0;font:italic clamp(19px,2.3cqi,24px)/1.4 Georgia,serif;color:#8f4f34}
+    .curio-paper .byline+.dedication{margin-top:4px}
     .curio-paper .thought{font:italic 18px/1.5 Georgia,serif;color:#8f4f34}
     .curio-paper .topics{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
     .curio-paper .topics span{background:#eef1e7;border-radius:30px;padding:3px 10px;font-size:12px;color:#55634c}
@@ -47,7 +54,10 @@
         <path d="M10 8a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v36L24 35 10 44Z" fill="#C87550"/>
         <path d="M24 28c-10 0-13-12-4-15 5-2 10 0 10 5 0 4-4 7-10 7" stroke="#FAF3E5" stroke-width="3.5" stroke-linecap="round"/>
       </svg><span>curio<b>.</b></span></strong><small>2 finds</small></header>
-      <h1>Light after dusk</h1>
+      <div class="paper-intro">
+        <h1>Light after dusk</h1>
+        <div class="signature"><p class="byline">Curated by <bdi>Studio Finch</bdi></p><p class="dedication" dir="auto">For your curiosity.</p></div>
+      </div>
       <section>
       <article>
         <a href="https://www.blackmagicdesign.com/products/davinciresolve/color" target="_blank" rel="noopener noreferrer">

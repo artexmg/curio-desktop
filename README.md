@@ -20,6 +20,10 @@ Open a card to visit the original in your browser. Choose **Edit** to read your 
 
 Use **Small thumbnails** for a wall of covers, or **Text only** to scan titles and tags. Select **Types** by the filters to rename a type or add one such as *Podcast*. [Customize your library](docs/guide.md#make-the-types-your-own)
 
+| Small thumbnails | Text only |
+| --- | --- |
+| [![Small cover cards with titles and tags](docs/images/thumbnails.png)](docs/images/thumbnails.png) | [![Six links in a text list with tags and collections](docs/images/text-list.png)](docs/images/text-list.png) |
+
 ## From a saved link to a short film
 
 Imagine the final shot of a film. The street has gone blue, but one kitchen window is still warm. You find a color grading reference and a lighting guide. A month from now, will you remember what you wanted to try?

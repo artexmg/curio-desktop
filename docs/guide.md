@@ -49,6 +49,8 @@ Choose **Types** beside the filters or **Manage types** when editing a card. Cur
 
 Renaming a type changes its label everywhere. Removing one moves its cards to the default type, initially called **Link**. You’ll see how many cards will move before you save. You can rename the default but it must stay in the list. **Cancel** leaves all types and cards unchanged.
 
+[See the type editor with Podcast added](images/types.png)
+
 **If you sync, update every connected computer to 0.1.8 or later before changing types.** Older versions cannot read customized type lists. Edit the list on one computer at a time and let it sync. If two devices edit the list offline, one complete list wins. Saves with a missing type use the default.
 
 | Shortcut | Action |
