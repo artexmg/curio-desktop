@@ -1,0 +1,232 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
+const path = require('node:path');
+const fs = require('node:fs/promises');
+const { pathToFileURL } = require('node:url');
+const { createLibraryStore, validateLibrary, readLibrary, httpUrl, parseCapture } = require('./library.cjs');
+const { getMetadata, getSharePreview } = require('./metadata.cjs');
+const { createSource } = require('./update-source.cjs');
+const { createUpdater, launchWindows } = require('./updater.cjs');
+const { createSync, syncFolder } = require('./sync.cjs');
+
+const indexPath = path.resolve(__dirname, '../dist/index.html');
+const indexUrl = pathToFileURL(indexPath).href;
+let mainWindow;
+let store;
+let pendingCapture = null;
+let metadataInFlight = 0;
+let updater;
+let syncing = Promise.resolve();
+let onExit = null;
+let restartRequested = false;
+let shutdown = 'running';
+app.setName('Curio');
+
+function capture(raw) {
+  const value = parseCapture(raw);
+  if (!value) return;
+  if (!mainWindow && app.isReady() && store) {
+    pendingCapture = value;
+    createWindow();
+    return;
+  }
+  if (!mainWindow || mainWindow.webContents.isLoading()) pendingCapture = value;
+  else mainWindow.webContents.send('curio:capture', value);
+  if (mainWindow) { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus(); }
+}
+function external(raw) {
+  try { const url = httpUrl(raw); shell.openExternal(url.href).catch(() => {}); } catch { /* Do not send other protocols to the OS. */ }
+}
+function assertSender(event) {
+  if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || event.senderFrame.url.split(/[?#]/)[0] !== indexUrl) {
+    throw new Error('This operation is only available to the Curio window.');
+  }
+}
+function registerHandlers() {
+  ipcMain.handle('curio:sync', (event, action) => {
+    assertSender(event);
+    const task = syncing.then(async () => {
+      if (shutdown !== 'running') return {retry:true};
+      if (action === 'state') return store.state();
+      if (action === 'scan' || action === 'check') return store.scan(action === 'check');
+      if (action === 'apply') return store.apply();
+      if (action === 'publish') return store.publish();
+      if (action === 'connect') {
+        const picker = await dialog.showOpenDialog(mainWindow, {
+          title:'Choose a private folder for Curio Sync', properties:['openDirectory', 'createDirectory']
+        });
+        if (picker.canceled || !picker.filePaths[0]) return store.state();
+        const folder = syncFolder(picker.filePaths[0]);
+        const choice = await dialog.showMessageBox(mainWindow, {
+          type:'question', title:'Sync devices', message:'Merge your entire library with this folder?',
+          detail:folder + '\n\nAnyone with access can read and change your links, notes and images, including archived cards. Choose a private folder you control. Curio saves a local backup first. Changes and deletions will sync across connected devices.',
+          buttons:['Connect and merge', 'Cancel'], cancelId:1, defaultId:1
+        });
+        return choice.response === 0 && shutdown === 'running' ? store.connect(folder) : store.state();
+      }
+      if (action === 'disconnect') {
+        const choice = await dialog.showMessageBox(mainWindow, {
+          type:'question', title:'Sync devices', message:'Stop syncing this computer?',
+          detail:'Your library stays on this computer. Files already in the sync folder stay there for the other devices.',
+          buttons:['Disconnect', 'Cancel'], cancelId:1, defaultId:1
+        });
+        return choice.response === 0 ? store.disconnect() : store.state();
+      }
+      throw Error('Unknown sync action.');
+    });
+    syncing = task.catch(() => {});
+    return task;
+  });
+  ipcMain.handle('curio:share', async (event, {format, content}) => {
+    assertSender(event);
+    if (!['html','json'].includes(format) || typeof content !== 'string' || Buffer.byteLength(content) > 250*1024*1024) {
+      throw Error('Invalid share file.');
+    }
+    if (format === 'json') validateLibrary(JSON.parse(content));
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title:'Save a copy to share', defaultPath:'Curio-share.' + format,
+      filters:[{name:format === 'html' ? 'Web page' : 'Curio collection', extensions:[format]}]
+    });
+    if (result.canceled || !result.filePath) return {canceled:true};
+    if (path.extname(result.filePath).toLowerCase() !== '.' + format) throw Error('Unexpected file extension.');
+    await fs.writeFile(result.filePath, content, {mode:0o600});
+    return {canceled:false};
+  });
+  ipcMain.handle('curio:updates', async (event, action) => {
+    assertSender(event);
+    if (action === 'state') return updater.state();
+    if (!app.isPackaged || shutdown !== 'running' || updater.state().status === 'unsupported') return updater.state();
+    if (action === 'check') return updater.check();
+    if (action === 'disable') return updater.disable();
+    if (action === 'enable' && !updater.state().enabled) {
+      const {response} = await dialog.showMessageBox(mainWindow, {
+        type: 'question', title: 'Automatic updates', message: 'Turn on automatic updates for Curio?',
+        detail: process.platform === 'win32'
+          ? 'Curio downloads updates from GitHub and installs them when you quit. The Windows installer has no publisher certificate.'
+          : 'Curio downloads updates from GitHub. You choose when to open the Mac installer.',
+        buttons: ['Turn on', 'Cancel'], cancelId: 1, defaultId: 1
+      });
+      if (response === 0 && shutdown === 'running') return updater.enable();
+    }
+    if (action === 'install' && updater.state().status === 'ready') {
+      if (process.platform === 'darwin') await updater.openMac();
+      if (process.platform === 'win32') {
+        restartRequested = true;
+        setImmediate(() => app.quit());
+      }
+    }
+    return updater.state();
+  });
+  ipcMain.handle('curio:load', event => { assertSender(event); return store.load(); });
+  ipcMain.handle('curio:save', (event, value) => { assertSender(event); return store.save(value); });
+  const previewHandler = handler => async (event, raw, cover) => {
+    assertSender(event);
+    if (metadataInFlight >= 4) throw new Error('Please wait for the other previews to finish.');
+    metadataInFlight++;
+    try { return await handler(raw, cover); } finally { metadataInFlight--; }
+  };
+  ipcMain.handle('curio:metadata', previewHandler(getMetadata));
+  ipcMain.handle('curio:share-preview', previewHandler(getSharePreview));
+  ipcMain.handle('curio:export', async (event, value) => {
+    assertSender(event);
+    const library = validateLibrary(value);
+    const result = await dialog.showSaveDialog(mainWindow, { title: 'Export your Curio library', defaultPath: `Curio-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'Curio library', extensions: ['json'] }] });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    await fs.writeFile(result.filePath, JSON.stringify(library, null, 2), { mode: 0o600 });
+    return { canceled: false, filePath: result.filePath };
+  });
+  ipcMain.handle('curio:import', async event => {
+    assertSender(event);
+    const result = await dialog.showOpenDialog(mainWindow, { title: 'Import a Curio library', properties: ['openFile'], filters: [{ name: 'Curio library', extensions: ['json'] }] });
+    if (result.canceled || !result.filePaths[0]) return null;
+    const library = await readLibrary(result.filePaths[0]);
+    if (!library) throw new Error('The selected file could not be read.');
+    return library; // The renderer confirms/merges and then calls saveLibrary.
+  });
+}
+function createWindow() {
+  mainWindow = new BrowserWindow({ width: 1440, height: 950, minWidth: 760, minHeight: 600, backgroundColor: '#f6f5f0', title: 'Curio', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, spellcheck: true }
+  });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url.split(/[?#]/)[0] !== indexUrl) { event.preventDefault(); external(url); }
+  });
+  mainWindow.webContents.on('will-attach-webview', event => event.preventDefault());
+  mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  mainWindow.webContents.session.setPermissionCheckHandler(() => false);
+  mainWindow.webContents.on('will-prevent-unload', () => { restartRequested = false; });
+  mainWindow.webContents.on('did-finish-load', () => { if (pendingCapture) { const value = pendingCapture; pendingCapture = null; mainWindow.webContents.send('curio:capture', value); } });
+  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.loadFile(indexPath);
+  const template = [
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+    { role: 'editMenu' },
+    { label: 'View', submenu: [{ role: 'reload' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
+    { role: 'windowMenu' }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+const singleInstance = app.requestSingleInstanceLock();
+if (!singleInstance) app.quit();
+else {
+  app.on('second-instance', (_event, argv) => {
+    const deepLink = argv.find(arg => arg.startsWith('curio://'));
+    if (deepLink) capture(deepLink);
+    else if (mainWindow) { mainWindow.show(); mainWindow.focus(); }
+  });
+  app.on('open-url', (event, url) => { event.preventDefault(); capture(url); });
+  app.whenReady().then(() => {
+    const directory = app.getPath('userData');
+    store = createSync({directory, store:createLibraryStore(path.join(directory, 'curio-library.json'))});
+    updater = createUpdater({
+      directory, version: app.isPackaged ? app.getVersion() : require('../package.json').version,
+      source: createSource(), platform: app.isPackaged ? process.platform : 'development',
+      openPath: file => shell.openPath(file),
+      changed: state => {
+        if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('curio:update-state', state);
+      }
+    });
+    if (app.isPackaged) void updater.start();
+    if (app.isPackaged) app.setAsDefaultProtocolClient('curio');
+    registerHandlers();
+    const deepLink = process.argv.find(arg => arg.startsWith('curio://'));
+    if (deepLink) capture(deepLink);
+    if (!mainWindow) createWindow();
+    app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  });
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+    else if (store) syncing = syncing.then(() => store.flush(() => !mainWindow && shutdown === 'running')).catch(() => {});
+  });
+  // All windows have accepted the close at this point. A cancelled edit or
+  // an in-progress save must never trigger an installer or force a restart.
+  app.on('will-quit', event => {
+    if (shutdown === 'finished' || !store) return;
+    event.preventDefault();
+    if (shutdown !== 'running') return;
+    shutdown = 'draining';
+    const drain = async () => {
+      // A disconnected network drive must not hold up quitting. Local writes
+      // always finish even if the folder is still offline when we close.
+      let active = true;
+      const flush = syncing.then(() => store.flush(() => active && !mainWindow)).catch(() => {});
+      await Promise.race([flush, new Promise(resolve => setTimeout(resolve, 5000).unref())]);
+      active = false;
+      await store.wait();
+    };
+    Promise.all([drain(), updater.prepareQuit()])
+      .then(([, file]) => { onExit = file; })
+      .catch(() => { onExit = null; })
+      .finally(() => {
+        // Electron resets its quitting flag after the cancelled event returns.
+        setImmediate(() => { shutdown = 'finished'; app.quit(); });
+      });
+  });
+  app.on('quit', (_event, exitCode) => {
+    if (exitCode === 0 && app.isPackaged && process.platform === 'win32' && onExit) {
+      launchWindows(onExit, restartRequested);
+    }
+  });
+}

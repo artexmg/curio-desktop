@@ -1,0 +1,194 @@
+name: Desktop installers
+
+on:
+  push:
+    branches: [main]
+    paths: ['releases/v*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: curio-installers
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            command: desktop:mac:installer
+            file: Curio-Mac-Apple-Silicon.dmg
+          - os: windows-latest
+            command: desktop:windows:installer
+            file: Curio-Windows-x64-Setup.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - name: Test drag-and-drop and browser handoff in Electron
+        run: npm run test:desktop
+        timeout-minutes: 3
+      - run: npm run ${{ matrix.command }}
+      - name: Check the disk image and launch the installed Mac app
+        if: runner.os == 'macOS'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          set -euo pipefail
+          image='release/${{ matrix.file }}'
+          mount=$(mktemp -d)
+          hdiutil verify "$image"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$image"
+          trap 'hdiutil detach "$mount"' EXIT
+          ditto "$mount/Curio.app" "$RUNNER_TEMP/Curio.app"
+          app="$RUNNER_TEMP/Curio.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          binary="$app/Contents/MacOS/Curio"
+          test "$(lipo -archs "$binary")" = arm64
+          test -s "$app/Contents/Resources/app.asar"
+          library="$HOME/Library/Application Support/Curio/curio-library.json"
+          test ! -e "$library"
+          "$binary" > "$RUNNER_TEMP/curio-launch.log" 2>&1 &
+          pid=$!
+          cleanup() {
+            kill "$pid" 2>/dev/null || true
+            for i in {1..5}; do
+              kill -0 "$pid" 2>/dev/null || break
+              sleep 1
+            done
+            kill -KILL "$pid" 2>/dev/null || true
+            hdiutil detach "$mount"
+          }
+          trap cleanup EXIT
+          for i in {1..30}; do
+            if test -s "$library" || ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if ! test -s "$library" || ! kill -0 "$pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/curio-launch.log"
+            echo "Curio failed to create its first library"
+            exit 1
+          fi
+          node scripts/check-first-launch.cjs "$library"
+      - name: Install on Windows and verify both silent update modes
+        if: runner.os == 'Windows'
+        timeout-minutes: 6
+        shell: pwsh
+        run: |
+          $library = Join-Path $env:APPDATA 'Curio\curio-library.json'
+          if (Test-Path $library) { throw 'A fresh Windows profile is required' }
+          $installer = (Resolve-Path 'release/${{ matrix.file }}').Path
+          $setup = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Installer failed with exit code $($setup.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter Curio.exe -Recurse -File | Select-Object -First 1
+          if (!$exe -or !(Test-Path "$($exe.DirectoryName)\resources\app.asar")) { throw 'Missing installed app' }
+          $app = Start-Process -FilePath $exe.FullName -PassThru
+          try {
+            for ($i = 0; $i -lt 40; $i++) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw 'Curio exited at launch' }
+              if (($app.MainWindowTitle -like 'Curio*') -and (Test-Path $library)) { break }
+            }
+            if ($app.MainWindowTitle -notlike 'Curio*') { throw 'Curio did not open a window' }
+            node scripts/check-first-launch.cjs "$library"
+            if ($LASTEXITCODE -ne 0) { throw 'Invalid first-run library' }
+          } finally {
+            if (!$app.HasExited) {
+              $app.CloseMainWindow() | Out-Null
+              if (!$app.WaitForExit(15000)) { throw 'Curio did not quit normally before the update' }
+            }
+          }
+          $originalHash = (Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash
+          foreach ($restart in $false, $true) {
+            $flags = @('--updated', '/S')
+            if ($restart) { $flags += '--force-run' }
+            # Wait only for NSIS. Start-Process -Wait can also wait for the relaunched app.
+            $update = Start-Process -FilePath $installer -ArgumentList $flags -PassThru
+            if (!$update.WaitForExit(90000)) { throw 'Silent update timed out' }
+            if ($update.ExitCode -ne 0) { throw "Update failed with exit code $($update.ExitCode)" }
+            if (!(Test-Path $exe.FullName) -or !(Test-Path "$($exe.DirectoryName)\resources\app.asar")) {
+              throw 'Installed app missing after update'
+            }
+            if ($restart) {
+              $reopened = $null
+              for ($i = 0; $i -lt 40; $i++) {
+                Start-Sleep -Milliseconds 500
+                $reopened = Get-Process -Name Curio -ErrorAction SilentlyContinue |
+                  Where-Object { $_.Path -eq $exe.FullName -and $_.MainWindowTitle -like 'Curio*' } |
+                  Select-Object -First 1
+                if ($reopened) { break }
+              }
+              if (!$reopened) { throw 'Update and restart did not reopen Curio' }
+              $reopened.CloseMainWindow() | Out-Null
+              if (!$reopened.WaitForExit(15000)) { throw 'Relaunched Curio did not quit normally' }
+            } else {
+              Start-Sleep -Seconds 2
+              if (Get-Process -Name Curio -ErrorAction SilentlyContinue) {
+                throw 'Update on quit unexpectedly reopened Curio'
+              }
+            }
+            if ((Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash -ne $originalHash) {
+              throw 'Silent update changed the saved library'
+            }
+            Write-Host "Verified $flags and unchanged library SHA-256"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-${{ runner.os }}
+          path: release/${{ matrix.file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: releases
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installer-*
+          merge-multiple: true
+          path: installers
+      - name: Publish the verified installers to this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(jq -er '.version' package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          notes="$GITHUB_WORKSPACE/releases/v$version.md"
+          test -s "$notes"
+          cd installers
+          mac=Curio-Mac-Apple-Silicon.dmg
+          win=Curio-Windows-x64-Setup.exe
+          sha256sum "$mac" "$win" | tee SHA256SUMS.txt
+          gh release create "v$version" "$mac" "$win" SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Curio $version" --notes-file "$notes"
+
+  verify-downloads:
+    needs: release
+    if: github.repository == 'artexmg/curio-desktop' && !github.event.repository.private
+    uses: ./.github/workflows/check-downloads.yml

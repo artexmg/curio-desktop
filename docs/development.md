@@ -1,0 +1,82 @@
+# Developing Curio
+
+[Product tour](../README.md) · [User guide](guide.md)
+
+Curio is an Electron desktop app with a buildless HTML, CSS and JavaScript frontend. Use Node.js 24 and run the following from the repository root.
+
+```sh
+npm ci
+npm start
+```
+
+The first install downloads Electron. Use a test library when developing. Running the app from source can use the same Curio profile as the installed app. The automated Electron checks use disposable profiles.
+
+## Where to look
+
+| Location | Responsibility |
+| --- | --- |
+| [dist](../dist/) | Maintained frontend source, including the library model, editor, tag filters, drag and drop, sharing and sync controls |
+| [desktop](../desktop/) | Electron main process, preload bridge, storage, metadata fetching, sync and updates |
+| [extension-preview](../extension-preview/) | One-click capture for Chrome and Edge |
+| [extension](../extension/) | Alternate review popup and optional self-hosted web destination |
+| [share](../share/) | Standalone browser tool for creating share files from an exported backup |
+| [tests](../tests/) | Model, capture and sharing tests. Desktop and popup tests also live beside their modules. |
+
+The browser preview uses IndexedDB and the same frontend. Its library is independent of the desktop profile. Keep `dist/` tracked. Keep personal libraries, exports, signing material and access tokens out of version control.
+
+## Test changes
+
+```sh
+npm test
+npm run check
+npm run test:desktop
+```
+
+The Electron test requires a graphical desktop. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises link drops, editing, favorites, private exports, tag filtering, folder sync and disconnect.
+
+### Regenerate the walkthrough
+
+After changing the bundled illustrations in `dist/assets/`, run `node scripts/build-share-art.cjs` to refresh the offline reader artwork before taking screenshots.
+
+```sh
+npx electron scripts/readme-screens.cjs
+```
+
+The [capture script](../scripts/readme-screens.cjs) creates a temporary profile using bundled illustrations and fictional notes. It writes the five PNGs in [images](images/) and exports the matching [sample collection](examples/light-after-dusk.json) and [reader page](examples/light-after-dusk.html) through Curio's own sharing code. Review the results before committing them. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
+
+## Data and capture
+
+A version 1 export contains `collections`, `items` and `settings`. Cards can retain URLs, titles, descriptions, reasons, notes, tags, collection membership, favorite and archive flags, timestamps, covers and embedded clippings. A share file deliberately includes fewer fields. Import validates and merges records. The main process serializes saves, writes a temporary file before replacing the active library, and drains pending local writes on quit.
+
+The packaged app registers the following protocol on first launch.
+
+```text
+curio://save?url=<encoded-https-url>&title=<encoded-title>&why=<encoded-context>&notes=<encoded-notes>
+```
+
+Capture opens an editable draft. The main process accepts HTTP(S) source links and bounds text fields. Keep private data out of protocol links and logs.
+
+The renderer runs in a sandbox with context isolation and Node integration disabled. The preload bridge exposes specific operations. External websites open in the system browser. Metadata requests resolve and pin DNS addresses, reject private network targets, recheck redirects and enforce size and time limits. The preview parser does not run remote page scripts.
+
+## Build desktop packages
+
+Run the appropriate commands on the target operating system.
+
+| Target | Installer | Portable ZIP |
+| --- | --- | --- |
+| Apple silicon | `npm run desktop:mac:installer` | `npm run desktop:mac` |
+| Windows x64 | `npm run desktop:windows:installer` | `npm run desktop:windows` |
+
+Builds appear under `release/`. Keep the complete extracted Windows folder together. On Mac, move Curio.app to Applications. The [Desktop builds workflow](../.github/workflows/desktop-build.yml) can also build ZIPs manually without publishing a release.
+
+## Release a version
+
+1. Update the version in `package.json`, both top-level package entries in `package-lock.json`, `desktop/preload.cjs` and the browser fallback in `dist/app.js`.
+2. Add a matching notes file under [releases](../releases/), such as `releases/v0.1.6.md`. Use a fresh version for each release.
+3. Push the versioned notes to `main`. The [installer workflow](../.github/workflows/installers.yml) builds on both platforms, runs tests, launches installed copies and publishes installers and checksums after both jobs pass. It can also be run manually on `main` for an unpublished version.
+
+The [download check](../.github/workflows/check-downloads.yml) runs after public releases and can also run manually. It downloads and verifies the installers without credentials, using the same updater as the desktop app. Source builds link to the releases page and cannot install updates.
+
+The update client trusts the configured repository and release workflow. Changing distribution targets requires reviewing the repository, uploader and file checks in the desktop updater. Windows builds lack a publisher certificate. Mac builds use an ad hoc signature without notarization.
+
+[Electron security guidance](https://www.electronjs.org/docs/latest/tutorial/security/) · [electron-builder platform guidance](https://www.electron.build/v26/docs/features/multi-platform-build/)

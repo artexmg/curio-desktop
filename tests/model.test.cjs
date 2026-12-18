@@ -1,0 +1,142 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { webcrypto } = require('node:crypto');
+
+const context = { URL, crypto: webcrypto, structuredClone, Date };
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../dist/model.js'), 'utf8'), context);
+const M = context.CurioModel;
+const plain = value => JSON.parse(JSON.stringify(value));
+const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWQAAAABJRU5ErkJggg==';
+
+function item(overrides = {}) {
+  return {
+    id: 'item-1', url: 'https://example.com/article', title: 'A useful article',
+    description: 'Source description', why: 'Try this right hand technique', notes: 'Compare the exercise at 6:40 with my teacher.',
+    type: 'article', collectionId: 'music', tags: ['Guitar', 'Practice'], cover: image,
+    images: [{ id: 'clip-1', name: 'Right hand.png', data: image }],
+    favorite: true, archived: false, demo: false, createdAt: 1730000000000, updatedAt: 1730000001000,
+    ...overrides
+  };
+}
+
+function library(overrides = {}) {
+  return {
+    version: 1,
+    collections: [{ id: 'music', name: 'Guitar & music', color: '#b49759' }],
+    items: [item()], settings: { demoDismissed: true }, ...overrides
+  };
+}
+
+test('search combines why, personal notes, and tags across one save', () => {
+  const items = [item(), item({ id: 'other', url: 'https://example.com/other', why: 'Film lighting', notes: 'Blue hour', tags: ['Film'] })];
+  assert.deepEqual(plain(M.filterItems(items, { query: 'RIGHT 6:40 practice' }).map(i => i.id)), ['item-1']);
+  assert.equal(M.filterItems(items, { query: 'RIGHT missing' }).length, 0);
+  assert.equal(M.filterItems(items, { query: 'EXAMPLE.COM/article' }).length, 1);
+});
+
+test('favorites, archive, collection, type and tags compose without changing input order', () => {
+  const items = [
+    item({ id: 'old', createdAt: 10 }),
+    item({ id: 'new', createdAt: 20, type: 'video' }),
+    item({ id: 'archived', createdAt: 30, archived: true }),
+    item({ id: 'different', collectionId: 'film', favorite: false, tags: ['Film'] })
+  ];
+  assert.deepEqual(plain(M.filterItems(items, { view: 'collection', collection: 'music', type: 'video', tag: 'Practice' }).map(i => i.id)), ['new']);
+  assert.deepEqual(plain(M.filterItems(items, { view: 'archive' }).map(i => i.id)), ['archived']);
+  assert.deepEqual(plain(M.filterItems(items, { view: 'favorites', sort: 'oldest' }).map(i => i.id)), ['old', 'new']);
+  assert.deepEqual(items.map(i => i.id), ['old', 'new', 'archived', 'different']);
+});
+
+test('a full JSON backup round-trip keeps all personal context and image bytes', () => {
+  const original = library();
+  const exported = JSON.stringify(original);
+  const restored = plain(M.normalizeLibrary(JSON.parse(exported)));
+  assert.deepEqual(restored, original);
+  assert.equal(restored.items[0].images[0].data, image);
+  assert.equal(restored.items[0].cover, image);
+  assert.equal(restored.settings.demoDismissed, true);
+});
+
+test('normalization rejects active-content image formats and dangerous cover URLs', () => {
+  const restored = M.normalizeLibrary(library({ items: [item({
+    cover: 'javascript:alert(1)',
+    images: [
+      { id: 'safe', name: 'Screenshot.png', data: image },
+      { id: 'svg', name: 'bad.svg', data: 'data:image/svg+xml;base64,PHN2Zz4=' },
+      { id: 'html', name: 'bad.html', data: 'data:text/html;base64,PHNjcmlwdD4=' },
+      { id: 'url', name: 'remote.png', data: 'https://example.com/image.png' }
+    ]
+  })] }));
+  assert.equal(restored.items[0].cover, '');
+  assert.deepEqual(plain(restored.items[0].images.map(i => i.id)), ['safe']);
+  assert.equal(M.validCover('assets/../../script.svg'), false);
+});
+
+test('merge keeps duplicate links and their existing context unchanged', () => {
+  const current = library();
+  const before = structuredClone(current);
+  const incoming = library({ items: [
+    item({ id: 'duplicate', title: 'Overwrite attempt', notes: 'Different notes', why: '', images: [], tags: [] }),
+    item({ id: 'new', url: 'https://example.com/new', title: 'New find' })
+  ] });
+  const merged = M.mergeLibraries(current, incoming);
+  assert.equal(merged.added, 1);
+  assert.equal(merged.skipped, 1);
+  assert.deepEqual(plain(merged.library.items[0]), before.items[0]);
+  assert.deepEqual(current, before);
+  assert.equal(merged.library.items[1].collectionId, 'music');
+  assert.equal(merged.library.items[1].images[0].data, image);
+  assert.notEqual(merged.library.items[1].id, 'new');
+});
+
+test('merge remaps newly imported collections and de-duplicates within the import', () => {
+  const incoming = library({ collections: [{ id: 'research', name: 'Research', color: '#8b82a6' }], items: [
+    item({ id: 'one', url: 'https://example.com/new', collectionId: 'research', demo: true }),
+    item({ id: 'two', url: 'https://example.com/new', collectionId: 'research' })
+  ] });
+  const result = M.mergeLibraries(library(), incoming);
+  assert.equal(result.added, 1);
+  assert.equal(result.skipped, 1);
+  const collection = result.library.collections.find(c => c.name === 'Research');
+  const added = result.library.items.find(i => i.url === 'https://example.com/new');
+  assert.equal(added.collectionId, collection.id);
+  assert.equal(added.demo, false);
+  assert.notEqual(collection.id, 'research');
+});
+
+test('unsafe link schemes and embedded credentials are rejected', () => {
+  for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,x', 'file:///tmp/file', 'ftp://example.com/x', 'https://me:secret@example.com', 'https://']) {
+    assert.equal(M.safeUrl(url), '', url);
+    assert.throws(() => M.normalizeLibrary(library({ items: [item({ url })] })), /invalid saved link/);
+  }
+  assert.equal(M.safeUrl('example.com/path?a=1&b=2'), 'https://example.com/path?a=1&b=2');
+});
+
+test('unsupported versions, malformed structures and duplicate IDs fail before import', () => {
+  for (const invalid of [null, {}, { version: 2, collections: [], items: [] }, { version: 1, collections: [], items: {} }]) {
+    assert.throws(() => M.normalizeLibrary(invalid), /Curio backup/);
+  }
+  assert.throws(() => M.normalizeLibrary(library({ items: [item(), item()] })), /invalid saved link/);
+  assert.throws(() => M.normalizeLibrary(library({ collections: [{ id: 'a', name: 'A' }, { id: 'a', name: 'B' }] })), /invalid collection/);
+  assert.throws(() => M.normalizeLibrary(library({ collections: [{ id: 'a', name: '   ' }] })), /invalid collection/);
+});
+
+test('orphaned collection references become unsorted without losing notes', () => {
+  const restored = M.normalizeLibrary(library({ items: [item({ collectionId: 'missing' })] }));
+  assert.equal(restored.items[0].collectionId, '');
+  assert.equal(restored.items[0].notes, item().notes);
+});
+
+test('overlong IDs cannot collapse into duplicate IDs during normalization', () => {
+  const prefix = 'a'.repeat(150);
+  assert.throws(() => M.normalizeLibrary(library({ collections: [
+    { id: prefix + '1', name: 'One' }, { id: prefix + '2', name: 'Two' }
+  ] })), /invalid collection/);
+  assert.throws(() => M.normalizeLibrary(library({ items: [
+    item({ id: prefix + '1' }), item({ id: prefix + '2', url: 'https://example.com/two' })
+  ] })), /invalid saved link/);
+});

@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Curio Clipper",
+  "version": "0.2.0",
+  "description": "Open a Curio desktop draft for a page, a link, or a highlighted passage.",
+  "permissions": ["activeTab", "contextMenus"],
+  "background": { "service_worker": "worker.js", "type": "module" },
+  "icons": {
+    "16": "icons/16.png", "32": "icons/32.png",
+    "48": "icons/48.png", "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Clip this page to Curio",
+    "default_icon": {
+      "16": "icons/16.png", "24": "icons/24.png", "32": "icons/32.png",
+      "48": "icons/48.png", "64": "icons/64.png"
+    }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Ctrl+Shift+9", "mac": "Command+Shift+9" }
+    }
+  }
+}

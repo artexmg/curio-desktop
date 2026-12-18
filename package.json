@@ -1,0 +1,54 @@
+{
+  "name": "curio-personal-library",
+  "version": "0.1.6",
+  "private": true,
+  "description": "A visual home for websites, ideas, notes and clipped images.",
+  "author": "Curio",
+  "repository": "github:artexmg/curio-desktop",
+  "license": "UNLICENSED",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test:desktop": "electron scripts/check-link-actions.cjs",
+    "test": "node --test desktop/*.test.cjs tests/*.test.cjs tests/*.test.mjs extension/*.test.mjs",
+    "check": "node scripts/check.cjs",
+    "desktop:mac": "electron-builder --mac zip --arm64 --publish never",
+    "desktop:mac:installer": "electron-builder --mac dmg --arm64 --publish never",
+    "desktop:windows": "electron-builder --win zip --x64 --publish never",
+    "desktop:windows:installer": "electron-builder --win nsis --x64 --publish never",
+    "desktop:linux": "electron-builder --linux dir --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.3.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.artexmg.curio",
+    "productName": "Curio",
+    "asar": true,
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "desktop/*.cjs", "!desktop/*.test.cjs", "package.json"],
+    "protocols": [{ "name": "Save to Curio", "schemes": ["curio"] }],
+    "mac": {
+      "icon": "desktop/icon.icns",
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": true,
+      "entitlements": "desktop/entitlements.mac.plist",
+      "entitlementsInherit": "desktop/entitlements.mac.plist",
+      "target": [{ "target": "zip", "arch": ["arm64"] }]
+    },
+    "dmg": {
+      "artifactName": "Curio-Mac-Apple-Silicon.${ext}",
+      "sign": false
+    },
+    "win": { "icon": "desktop/icon.ico", "target": [{ "target": "zip", "arch": ["x64"] }] },
+    "nsis": {
+      "artifactName": "Curio-Windows-x64-Setup.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "artifactName": "Curio-${version}-${os}-${arch}.${ext}"
+  }
+}

@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Curio · Share a collection</title>
+<style id="reader">*{box-sizing:border-box}body{margin:0}body,.collection{--ink:#263a33;--im:#495e54;--accent:#a64e30;--rule:#d9ded5;--paper:#fcfcf8;--display:Georgia,'Iowan Old Style','Times New Roman',serif;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:16px;-webkit-font-smoothing:antialiased}a{color:inherit}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #c06743;outline-offset:3px}.collection{max-width:1190px;margin:auto;padding:clamp(24px,4.2vw,65px) clamp(20px,5vw,70px);container-type:inline-size}.collection .mast,.collection footer,.collection .origin,.collection .wordmark{display:flex;align-items:center;justify-content:space-between;gap:10px}.collection .wordmark{gap:5px;font:600 35px/1 var(--display);letter-spacing:-1.7px}.wordmark img{width:32px;height:32px}.wordmark b{color:var(--accent)}.collection .mast{border-bottom:1px solid var(--rule);padding-bottom:22px}.collection .by{font-size:14px;text-align:right;overflow-wrap:anywhere;color:var(--im)}.collection .hero{margin:clamp(30px,5vw,64px) 0 clamp(26px,4vw,46px)}.collection h1,.collection h2{font-family:var(--display);font-weight:400;text-wrap:balance;overflow-wrap:anywhere;margin:0}.collection h1{font-size:clamp(38px,7.6cqw,82px);letter-spacing:-.045em;line-height:1.035;max-width:18em}.collection .intro{font:normal clamp(19px,2.6cqw,24px)/1.49 var(--display);max-width:42em;color:var(--im);margin:18px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.collection .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 25px;align-items:start}.collection .shelf.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.collection .entry{position:relative;min-width:0;break-inside:avoid}.collection .lead{display:block;text-decoration:none}.collection .lead:hover h2{color:var(--accent);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}.collection .cover{background:#e4e7df;aspect-ratio:5/3;display:block;width:100%;object-fit:cover;border-radius:10px}.collection .origin{margin:19px 0 10px;font-size:14px;letter-spacing:.01em;color:var(--accent);font-weight:550}.collection .origin span{overflow-wrap:anywhere}.collection .origin svg{width:18px;height:18px;flex:none}.collection h2{font-size:clamp(24px,3.6cqw,33px);line-height:1.12;letter-spacing:-.025em}.collection .writing{margin:13px 0 0;font-size:16px;line-height:1.62;color:#45534d;white-space:pre-wrap;overflow-wrap:anywhere}.collection .writing a{color:var(--accent);text-underline-offset:3px}.collection .clippings{display:grid;gap:10px;margin-top:20px}.collection .clippings img{max-width:100%;border-radius:6px;display:block;height:auto}.collection footer{margin-top:50px;border-top:1px solid var(--rule);padding-top:17px;font-size:14px;color:var(--im)}.collection footer em{font:italic 19px var(--display)}.collection .shelf.solo{display:block;max-width:840px;margin:0 auto}.collection .solo h2{font-size:clamp(25px,5cqw,42px)}.collection .solo .writing{font-size:18px}.collection .solo .cover{max-height:460px;object-fit:contain}.collection .empty{font:italic 24px/1.4 var(--display);color:var(--im);border:1px dashed #b9c6bb;border-radius:10px;padding:35px;grid-column:1/-1}
+@container (max-width:740px){.collection .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}@container (max-width:500px){.collection .shelf,.collection .shelf.pair{grid-template-columns:1fr}.collection h1{font-size:40px}.collection .mast{padding-bottom:17px}.collection .wordmark{font-size:30px}.collection .by{font-size:13px}.collection h2{font-size:29px}.collection .hero{margin:32px 0}.collection .writing{font-size:16px}}@media print{.collection{max-width:none;padding:0}.collection .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.collection .cover{max-height:230px;object-fit:contain}.collection .origin span{font-size:12px}.collection .writing a{font-size:13px}}
+</style>
+<style>
+:root{--btn:#25483e}#files[hidden]{display:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;border:1px solid #cbd3ca;background:white;padding:10px 14px;font-size:14px;font-weight:570;line-height:1.25}button:hover{background:#eef2ea}button:disabled{opacity:.45;cursor:default}.solid,.solid:hover{background:var(--btn);color:#fff;border-color:var(--btn)}.solid:hover{background:#396354}.bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);background:#fff;gap:16px;padding:15px 25px;position:sticky;top:0;z-index:4}.bar h1{font:normal 24px var(--display);letter-spacing:-.6px;margin:0}.bar .buttons,.line,.cluster,.sectionline{display:flex;align-items:center;gap:8px}.bar .buttons{flex-wrap:wrap}.sectionline{justify-content:space-between}.bar small{color:var(--im);font-size:14px;margin-right:7px}.shell{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100vh - 71px)}.panel{background:#f0f2eb;padding:22px;border-right:1px solid var(--rule);min-width:0;font-size:14px}.panel h2{font-weight:600;font-size:15px;margin:0}.panel p,.muted{font-size:14px;color:#54645b;line-height:1.5;margin:8px 0 12px}.section{border-top:1px solid #d6dcd2;margin-top:20px;padding-top:19px}.panel label,.fields label{display:block;font-size:14px;font-weight:550;margin-top:12px}input:not([type=checkbox]),select,textarea{display:block;width:100%;padding:9px 10px;background:#fff;border:1px solid #cdd6cc;border-radius:7px;line-height:1.4;font-weight:400;min-width:0;font-size:15px;margin:6px 0 0}textarea{resize:vertical}.wide{width:100%}.cluster>*{flex:1}.plain{border:0;background:transparent;color:#91462f;font-weight:550;padding:5px 1px;line-height:1.4}.plain:hover{text-decoration:underline;background:transparent}.panel .check{display:flex;align-items:flex-start;gap:9px;font-weight:400;line-height:1.45;margin:6px 0;padding:4px 0;overflow-wrap:anywhere}.check input{accent-color:#295445;width:16px;height:16px;flex:none;margin:3px 0 0}.check b{font-weight:550}.check small{display:block;color:#5b6d61;font-size:13px;overflow-wrap:anywhere;margin-top:3px}.list{max-height:255px;overflow:auto;margin:4px -4px;padding:0 4px}.list .check{padding:7px 1px;border-bottom:1px solid #dce2d9;margin:0}.list .check:last-child{border:0}.line{justify-content:space-between}.panel .note-label{font-size:13px;text-transform:uppercase;letter-spacing:.09em;font-weight:650;color:#5e6a60}.stage{min-width:0}.stage .collection{padding-top:28px}.stage .entry .edit{position:absolute;right:10px;top:10px;background:#fffffff2;color:var(--ink);z-index:1;box-shadow:0 1px 4px #1a2f2818;border:0;padding:8px 11px}.stage .entry .edit:hover{background:#fff;box-shadow:0 0 0 2px var(--accent)}.previewbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px clamp(20px,5vw,70px);color:#5a6a60;font-size:14px;max-width:1190px;margin:auto;background:transparent}.previewbar div{display:flex;align-items:center;gap:8px}.sample-flag{padding:5px 9px;border-radius:5px;background:#f4e7dc;color:#88452c;font-size:13px}.sample-flag[hidden]{display:none}.drop-banner{display:none;position:fixed;inset:9px;z-index:8;border:3px dashed #8e583c;border-radius:15px;background:#fffcf5f5;pointer-events:none;place-items:center;text-align:center;font:normal 28px var(--display);padding:20px}body.dropping .drop-banner{display:grid}dialog{padding:24px;border:1px solid var(--rule);border-radius:15px;max-width:min(510px,92vw);width:100%;max-height:90dvh;overflow:auto;background:var(--paper);color:var(--ink);box-shadow:0 22px 100px #16362a30}dialog::backdrop{background:#112c2580}dialog h2{font:normal 31px var(--display);letter-spacing:-.8px;margin:0}dialog .buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}dialog .check{display:flex;align-items:center;gap:9px;font-size:14px}dialog textarea{min-height:135px}dialog textarea.drophere{outline:2px dashed var(--accent)}#status{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9;min-width:min(350px,90vw);max-width:90vw;border-radius:9px;background:var(--btn);color:#fff;padding:13px 19px;font-size:15px;box-shadow:0 5px 25px #11261b24}#status:empty,.err:empty{display:none}.err{font-size:14px;color:#9f301f;line-height:1.45;margin-top:10px}.smallprint{margin:20px 0 0!important}.filelabel{margin-top:0!important}.panel .add{color:var(--accent)}.panel .instructions{margin:6px 0 13px}.bar .icon{width:16px;height:16px}.result-tip{padding:12px 14px;background:#f6f1e9;border:1px solid #eadbce;border-radius:8px;margin:6px 0 10px;font-size:14px;line-height:1.55}.panel summary{cursor:pointer;font-weight:550;margin-top:15px}details>p{margin-bottom:0!important}
+@media(max-width:860px){.shell{grid-template-columns:280px minmax(0,1fr)}.panel{padding:18px}.bar{padding:13px 18px}.bar h1{font-size:21px}.bar small{display:none}.previewbar{flex-wrap:wrap}.stage .collection{padding-top:12px}.stage .collection,.previewbar{padding-left:23px;padding-right:23px}}
+@media(max-width:680px){.shell{display:flex;flex-direction:column}.bar{position:static;flex-wrap:wrap;gap:10px}.bar button{font-size:14px;padding:10px}.buttons{width:100%}.bar .buttons button{flex:1}.panel{border-right:0;border-bottom:1px solid var(--rule)}.panel.hiddenmobile{display:none}.previewbar{padding-top:15px}.stage .collection{padding-top:15px}.list{max-height:190px}.stage .entry .edit{padding:10px 14px}.mobilebtn{display:inline-flex!important}.bar .mobilebtn{padding:7px 10px}.bar h1{font-size:23px}}.mobilebtn{display:none}
+</style>
+</head><body>
+<header class="bar"><h1>Share a collection</h1><button class="mobilebtn" id="options" aria-expanded="false">Choose notes</button><div class="buttons"><small id="count"></small><button id="json">Save Curio file</button><button class="solid" id="html">Save HTML page</button></div></header>
+<div class="shell">
+<aside class="panel hiddenmobile" id="panel">
+<h2>Your library</h2><p class="instructions" id="source">Try the sample or open a Curio export. Everything stays in this browser tab.</p>
+<div class="cluster"><button id="load">Open backup</button><button id="blank">Start empty</button></div>
+<input type="file" id="files" accept=".json,application/json" hidden>
+<details><summary>Where is my backup?</summary><p>In Curio, open settings and choose “Export my collection.” Open that JSON file here. Only the notes you select will be in your two exports. Your original backup stays untouched.</p></details>
+<div class="section"><div class="sectionline"><h2>Choose notes</h2><button id="add" class="plain">＋ Add link</button></div>
+<select id="filter" aria-label="Filter by collection"></select>
+<input type="search" id="search" placeholder="Find a title or website" aria-label="Find a title or website">
+<div class="line"><button class="plain" id="choose">Select shown</button><button class="plain" id="clear">Clear all</button></div>
+<div class="list" id="list"></div></div>
+<div class="section"><h2>What to share</h2>
+<label class="check"><input id="notes" type="checkbox" checked><span>Include text for selected notes</span></label>
+<label class="check"><input id="images" type="checkbox"><span>Include saved images and clippings</span></label>
+<p>Titles and full link addresses are always included. Edit a card to remove private details before sharing.</p></div>
+<div class="section"><h2>Make it yours</h2><label>Collection title<input id="title" maxlength="80" value="The first thirty seconds"></label>
+<label>From <span class="muted">(optional)</span><input id="author" maxlength="80" placeholder="Your name"></label>
+<label>Introduction <span class="muted">(HTML only)</span><textarea id="intro" rows="4" maxlength="1400">Three little experiments in light, color and sound. Try them on the same opening shot and see which one changes the story most.</textarea></label></div>
+<p class="smallprint">Drop a link to add a card. Changes last until you close this tab. Save a Curio file to keep your selection.</p>
+</aside>
+<main class="stage"><div class="previewbar"><div><span id="badge" class="sample-flag">Sample</span><span>Reader preview</span></div><button id="show" class="plain">Preview full page</button></div>
+<div id="preview"></div></main></div>
+<dialog id="editor"><form id="editform" class="fields"><h2 id="edhead">Add a link</h2>
+<label>Link<input id="link" required maxlength="16000" type="text" inputmode="url" placeholder="https://"></label>
+<label>Title<input id="subject" maxlength="500" placeholder="Use the website name"></label>
+<label>Notes<textarea id="writing" rows="6" placeholder="Add a thought, or drop a related link here."></textarea></label>
+<p class="muted" id="edhint">Drop another link into Notes to keep it with this card. The card’s main link stays the same.</p>
+<label class="check"><input id="reveal" type="checkbox">Include this note’s text when sharing</label>
+<div class="err" id="error" role="alert"></div>
+<div class="buttons"><button id="cancel" type="button">Cancel</button><button type="submit" class="solid">Apply to preview</button></div></form></dialog>
+<div id="status" role="status"></div><div class="drop-banner">Drop a link to add a card<br>or a Curio backup to open it</div>
+<script>
+const ART = {"film": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNTQwIiBmaWxsPSJub25lIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJza3kiIHgxPSI0NTAiIHkxPSIwIiB4Mj0iNDUwIiB5Mj0iNTQwIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iIzJCMzYzQiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzE3MjgyQiIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJzdW4iIHgxPSI2MzAiIHkxPSIxMjAiIHgyPSI2MzAiIHkyPSIzOTAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjRURCNzg1Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQzk2QjQzIi8+PC9saW5lYXJHcmFkaWVudD48Y2xpcFBhdGggaWQ9ImZyYW1lIj48cmVjdCB4PSI3NiIgeT0iNjkiIHdpZHRoPSI3NDgiIGhlaWdodD0iNDAyIiByeD0iMyIvPjwvY2xpcFBhdGg+PC9kZWZzPgo8cmVjdCB3aWR0aD0iOTAwIiBoZWlnaHQ9IjU0MCIgZmlsbD0iIzE0MjMyNiIvPgo8ZyBjbGlwLXBhdGg9InVybCgjZnJhbWUpIj48cmVjdCB4PSI3NiIgeT0iNjkiIHdpZHRoPSI3NDgiIGhlaWdodD0iNDAyIiBmaWxsPSJ1cmwoI3NreSkiLz48Y2lyY2xlIGN4PSI2NDIiIGN5PSIyMjYiIHI9IjEwOCIgZmlsbD0idXJsKCNzdW4pIi8+PHBhdGggZD0iTTc2IDMzMCAyNTQgMTk0IDM5NSAzNDEgNDg2IDI3OSA4MjQgNDExVjQ3MUg3NloiIGZpbGw9IiM2RjdENzkiLz48cGF0aCBkPSJtNzYgNDA3IDE1My0xMjAgMTI5IDgzIDE0MS02NiAzMjUgMTIzdjQ0SDc2WiIgZmlsbD0iIzQyNUI1QSIvPjxwYXRoIGQ9Im03NiA0MzkgMTgwLTY0IDEyNiA0NiAxODItNTkgMjYwIDgwdjI5SDc2WiIgZmlsbD0iIzI0M0U0MiIvPjxwYXRoIGQ9Im00NzUgMzY2IDE2IDEyLTc5IDkzaC02OHoiIGZpbGw9IiNEQ0E5ODAiIG9wYWNpdHk9Ii43NSIvPjxwYXRoIGQ9Im01ODIgNDcxIDM4LTc0IDQ5IDI0IDUwIDUweiIgZmlsbD0iIzE4MkQzMiIvPgo8cGF0aCBkPSJNMTA1IDk5aDYxTTEwNSA5OXY1ME03OTUgOTloLTYxTTc5NSA5OXY1ME0xMDUgNDQxaDYxTTEwNSA0NDF2LTUwTTc5NSA0NDFoLTYxTTc5NSA0NDF2LTUwIiBzdHJva2U9IiNEN0MyQTciIHN0cm9rZS13aWR0aD0iMiIgb3BhY2l0eT0iLjYiLz4KPHBhdGggZD0iTTQyMSAyNjBoNThNNDUwIDIzMXY1OCIgc3Ryb2tlPSIjRTdEMEFFIiBzdHJva2Utd2lkdGg9IjEuNSIgb3BhY2l0eT0iLjUiLz48L2c+CjxnIGZpbGw9IiNCRDgwNUYiPjxyZWN0IHg9IjExNyIgeT0iMjUiIHdpZHRoPSIzNSIgaGVpZ2h0PSIxOSIgcng9IjMiLz48cmVjdCB4PSIyMDciIHk9IjI1IiB3aWR0aD0iMzUiIGhlaWdodD0iMTkiIHJ4PSIzIi8+PHJlY3QgeD0iMjk3IiB5PSIyNSIgd2lkdGg9IjM1IiBoZWlnaHQ9IjE5IiByeD0iMyIvPjxyZWN0IHg9IjM4NyIgeT0iMjUiIHdpZHRoPSIzNSIgaGVpZ2h0PSIxOSIgcng9IjMiLz48cmVjdCB4PSI0NzciIHk9IjI1IiB3aWR0aD0iMzUiIGhlaWdodD0iMTkiIHJ4PSIzIi8+PHJlY3QgeD0iNTY3IiB5PSIyNSIgd2lkdGg9IjM1IiBoZWlnaHQ9IjE5IiByeD0iMyIvPjxyZWN0IHg9IjY1NyIgeT0iMjUiIHdpZHRoPSIzNSIgaGVpZ2h0PSIxOSIgcng9IjMiLz48cmVjdCB4PSI3NDciIHk9IjI1IiB3aWR0aD0iMzUiIGhlaWdodD0iMTkiIHJ4PSIzIi8+PHJlY3QgeD0iMTE3IiB5PSI0OTYiIHdpZHRoPSIzNSIgaGVpZ2h0PSIxOSIgcng9IjMiLz48cmVjdCB4PSIyMDciIHk9IjQ5NiIgd2lkdGg9IjM1IiBoZWlnaHQ9IjE5IiByeD0iMyIvPjxyZWN0IHg9IjI5NyIgeT0iNDk2IiB3aWR0aD0iMzUiIGhlaWdodD0iMTkiIHJ4PSIzIi8+PHJlY3QgeD0iMzg3IiB5PSI0OTYiIHdpZHRoPSIzNSIgaGVpZ2h0PSIxOSIgcng9IjMiLz48cmVjdCB4PSI0NzciIHk9IjQ5NiIgd2lkdGg9IjM1IiBoZWlnaHQ9IjE5IiByeD0iMyIvPjxyZWN0IHg9IjU2NyIgeT0iNDk2IiB3aWR0aD0iMzUiIGhlaWdodD0iMTkiIHJ4PSIzIi8+PHJlY3QgeD0iNjU3IiB5PSI0OTYiIHdpZHRoPSIzNSIgaGVpZ2h0PSIxOSIgcng9IjMiLz48cmVjdCB4PSI3NDciIHk9IjQ5NiIgd2lkdGg9IjM1IiBoZWlnaHQ9IjE5IiByeD0iMyIvPjwvZz4KPC9zdmc+Cg==", "music": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNTQwIiBmaWxsPSJub25lIj4KPHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI1NDAiIGZpbGw9IiNFQkU0RDUiLz48cGF0aCBkPSJNMCAwaDM1NXY1NDBIMHoiIGZpbGw9IiNFMkQ3QzIiLz4KPGcgc3Ryb2tlPSIjQjdCNEE2IiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggZD0iTTQxNSAxNThoMzg4TTQxNSAxODBoMzg4TTQxNSAyMDJoMzg4TTQxNSAyMjRoMzg4TTQxNSAyNDZoMzg4TTQxNSAzMzRoMzg4TTQxNSAzNTZoMzg4TTQxNSAzNzhoMzg4TTQxNSA0MDBoMzg4TTQxNSA0MjJoMzg4Ii8+PC9nPgo8ZyBmaWxsPSIjMzg0NzQ0Ij48ZWxsaXBzZSBjeD0iNDkzIiBjeT0iMjI0IiByeD0iMTYiIHJ5PSIxMSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDQ5MyAyMjQpIi8+PGVsbGlwc2UgY3g9IjU2OCIgY3k9IjIwMiIgcng9IjE2IiByeT0iMTEiIHRyYW5zZm9ybT0icm90YXRlKC0yMCA1NjggMjAyKSIvPjxlbGxpcHNlIGN4PSI2NDMiIGN5PSIxODAiIHJ4PSIxNiIgcnk9IjExIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjAgNjQzIDE4MCkiLz48ZWxsaXBzZSBjeD0iNzMzIiBjeT0iMjAyIiByeD0iMTYiIHJ5PSIxMSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDczMyAyMDIpIi8+PHBhdGggZD0iTTUwNiAyMTloNHYtODJoLTR6TTU4MSAxOThoNHYtODJoLTR6TTY1NiAxNzZoNHYtODJoLTR6TTc0NiAxOThoNHYtODJoLTR6Ii8+PHBhdGggZD0ibTU4MSAxMTYgNzktMjJ2MTNsLTc5IDIyeiIvPjxlbGxpcHNlIGN4PSI0OTMiIGN5PSI0MDAiIHJ4PSIxNiIgcnk9IjExIiB0cmFuc2Zvcm09InJvdGF0ZSgtMjAgNDkzIDQwMCkiLz48ZWxsaXBzZSBjeD0iNTgzIiBjeT0iMzc4IiByeD0iMTYiIHJ5PSIxMSIgdHJhbnNmb3JtPSJyb3RhdGUoLTIwIDU4MyAzNzgpIi8+PGVsbGlwc2UgY3g9IjY3MyIgY3k9IjM1NiIgcng9IjE2IiByeT0iMTEiIHRyYW5zZm9ybT0icm90YXRlKC0yMCA2NzMgMzU2KSIvPjxwYXRoIGQ9Ik01MDYgMzk1aDR2LTgyaC00ek01OTYgMzc0aDR2LTgyaC00ek02ODYgMzUyaDR2LTgyaC00eiIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjMyIDI5Mikgcm90YXRlKC0xOSkiPjxlbGxpcHNlIGN4PSItMyIgY3k9IjE0OSIgcng9IjEwOCIgcnk9IjIwIiBmaWxsPSIjNDg1MzRBIiBvcGFjaXR5PSIuMTMiLz48cGF0aCBkPSJNLTMzLTg4Yy00My00LTczIDIzLTcwIDU4IDIgMjggMjkgNDEgMTYgNjItMjEgMzMtNDUgNDctNDEgODcgNCA0MyA0MyA3NSA5NSA3NXM5MS0zMiA5NS03NWM0LTQwLTIwLTU0LTQxLTg3LTEzLTIxIDE0LTM0IDE2LTYyIDMtMzUtMjctNjItNzAtNTh6IiBmaWxsPSIjQTA2MTNGIi8+PHBhdGggZD0iTS0zMi03N2MtMzgtMy02MyAyMC02MCA0OSAyIDI0IDI4IDM5IDE0IDY0LTIwIDM0LTQyIDQ3LTM4IDgyIDQgMzcgMzggNjMgODQgNjNzODAtMjYgODQtNjNjNC0zNS0xOC00OC0zOC04Mi0xNC0yNSAxMi00MCAxNC02NCAzLTI5LTIyLTUyLTYwLTQ5eiIgZmlsbD0iI0M4OEI1NiIvPjxwYXRoIGQ9Ik0tMzItNzZ2MjU2IiBzdHJva2U9IiNEQUE3NkIiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9Ii0zMiIgY3k9IjEzIiByPSIzOCIgZmlsbD0iI0U3QzU5MCIvPjxjaXJjbGUgY3g9Ii0zMiIgY3k9IjEzIiByPSIzMiIgZmlsbD0iIzVENDMyRiIvPjxjaXJjbGUgY3g9Ii0zMiIgY3k9IjEzIiByPSIyNiIgZmlsbD0iIzI0MzYzMiIvPjxwYXRoIGQ9Ik0tNTAtMjEwaDM2djIxM2gtMzZ6IiBmaWxsPSIjMzk0MTNBIi8+PHBhdGggZD0iTS01NS0yNjZoNDZ2NTdoLTQ2eiIgZmlsbD0iIzlCNjM0NCIvPjxwYXRoIGQ9Ik0tNDYtMjU2aDh2MzJoLTh6TS0yNi0yNTZoOHYzMmgtOHoiIGZpbGw9IiMzNDNEMzUiLz48cGF0aCBkPSJNLTU0LTI1N2gtN3Y4aDdNLTU0LTIzOWgtN3Y4aDdNLTktMjU3aDd2OGgtN00tOS0yMzloN3Y4aC03IiBmaWxsPSIjQzhDNkFGIi8+PHBhdGggZD0iTS02NCAxMDBoNjR2MTNoLTY0eiIgZmlsbD0iIzU3NEIzNSIvPjxnIHN0cm9rZT0iI0RDQ0RBQyIgc3Ryb2tlLXdpZHRoPSIxIj48cGF0aCBkPSJNLTQ1LTI0MHYzNDdNLTQwLTI0MHYzNDdNLTM1LTI0MHYzNDdNLTMwLTI0MHYzNDdNLTI1LTI0MHYzNDdNLTIwLTI0MHYzNDciLz48L2c+PGcgc3Ryb2tlPSIjQjhBQjhDIiBzdHJva2Utd2lkdGg9IjIiPjxwYXRoIGQ9Ik0tNTAtMTgyaDM2TS01MC0xNTdoMzZNLTUwLTEzNGgzNk0tNTAtMTEzaDM2TS01MC05NGgzNk0tNTAtNzZoMzZNLTUwLTU5aDM2TS01MC00M2gzNk0tNTAtMjhoMzYiLz48L2c+PC9nPgo8Y2lyY2xlIGN4PSI3OTEiIGN5PSI3NSIgcj0iMTYiIGZpbGw9IiNDNTc5NTMiLz4KPC9zdmc+Cg==", "code": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNTQwIiBmaWxsPSJub25lIj4KPHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI1NDAiIGZpbGw9IiMyMzM5M0UiLz4KPGcgc3Ryb2tlPSIjNEI2NjY4IiBvcGFjaXR5PSIuMzIiPjxwYXRoIGQ9Ik0wIDkwaDkwME0wIDE4MGg5MDBNMCAyNzBoOTAwTTAgMzYwaDkwME0wIDQ1MGg5MDBNOTAgMHY1NDBNMTgwIDB2NTQwTTI3MCAwdjU0ME0zNjAgMHY1NDBNNDUwIDB2NTQwTTU0MCAwdjU0ME02MzAgMHY1NDBNNzIwIDB2NTQwTTgxMCAwdjU0MCIvPjwvZz4KPHJlY3QgeD0iMTM0IiB5PSI4NiIgd2lkdGg9IjQ3NyIgaGVpZ2h0PSIzNjAiIHJ4PSIxNSIgZmlsbD0iIzE1MkMzMiIvPjxyZWN0IHg9IjExOSIgeT0iNzEiIHdpZHRoPSI0NzciIGhlaWdodD0iMzYwIiByeD0iMTUiIGZpbGw9IiNFNkU5REMiLz48cGF0aCBkPSJNMTM0IDcxaDQ0N2ExNSAxNSAwIDAgMSAxNSAxNXY0MkgxMTlWODZhMTUgMTUgMCAwIDEgMTUtMTVaIiBmaWxsPSIjQ0JEM0M3Ii8+CjxnIGZpbGw9IiM3RTk0ODkiPjxjaXJjbGUgY3g9IjE0OCIgY3k9Ijk5IiByPSI2Ii8+PGNpcmNsZSBjeD0iMTcwIiBjeT0iOTkiIHI9IjYiLz48Y2lyY2xlIGN4PSIxOTIiIGN5PSI5OSIgcj0iNiIvPjwvZz4KPHBhdGggZD0iTTE1MSAxMjhoMnYzMDNoLTJ6IiBmaWxsPSIjQ0JEM0M3Ii8+CjxnIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48cGF0aCBkPSJNMTg0IDE3MGg2Mk0yNjAgMTcwaDExN00yMDIgMjA1aDEwMk0zMTggMjA1aDE1NU0yMDIgMjQwaDYyTTI3OSAyNDBoMTQ3TTIxOSAyNzVoMTE3TTM1MCAyNzVoODRNMjAyIDMxMGg3NU0yODkgMzEwaDE3Mk0xODQgMzQ1aDYyIiBzdHJva2U9IiM3Qzk2ODYiLz48cGF0aCBkPSJNMTg0IDE3MGg2Mk0yMDIgMjQwaDYyTTIxOSAyNzVoMTE3TTE4NCAzNDVoNjIiIHN0cm9rZT0iI0MyN0M1MiIvPjxwYXRoIGQ9Ik0yNjAgMTcwaDExN00zMTggMjA1aDE1NU0yODkgMzEwaDE3MiIgc3Ryb2tlPSIjNDM1RjVFIi8+PC9nPgo8cGF0aCBkPSJNNTk0IDE4MWg5M3Y1M001OTQgMzM1aDkzdi01MyIgc3Ryb2tlPSIjQjVDM0E2IiBzdHJva2Utd2lkdGg9IjMiLz48Y2lyY2xlIGN4PSI2ODgiIGN5PSIyNTgiIHI9IjIyIiBmaWxsPSIjNzg5NDgxIi8+PHBhdGggZD0iTTY3NyAyNThoMjJNNjg4IDI0N3YyMiIgc3Ryb2tlPSIjRTVFOEQ4IiBzdHJva2Utd2lkdGg9IjIiLz4KPHJlY3QgeD0iNjU5IiB5PSI2OCIgd2lkdGg9IjExNyIgaGVpZ2h0PSI4MiIgcng9IjEyIiBmaWxsPSIjNDg2NzYwIi8+PHBhdGggZD0ibTY4NyAxMDkgMTUtMTRNNjg3IDEwOWwxNSAxNE03NDcgMTA5bC0xNS0xNE03NDcgMTA5bC0xNSAxNE03MjMgOTBsLTEyIDM4IiBzdHJva2U9IiNEMkREQzYiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik03MTcgMTUwdjM3aC0zME02ODggMjgwdjU5aDI5djMzIiBzdHJva2U9IiNCNUMzQTYiIHN0cm9rZS13aWR0aD0iMyIvPgo8cmVjdCB4PSI2NTkiIHk9IjM3MiIgd2lkdGg9IjExNyIgaGVpZ2h0PSI4MiIgcng9IjEyIiBmaWxsPSIjQkQ3QzU1Ii8+PHBhdGggZD0ibTY5MCAzOTkgMjctMTIgMjcgMTJ2MjdsLTI3IDEzLTI3LTEzeiIgc3Ryb2tlPSIjRjVERkMxIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJtNjkwIDM5OSAyNyAxNCAyNy0xNE03MTcgNDEzdjI2IiBzdHJva2U9IiNGNURGQzEiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4K", "design": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNTQwIiBmaWxsPSJub25lIj4KPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhcmNoIiB4MT0iMzAwIiB5MT0iODAiIHgyPSI1ODUiIHkyPSI0MDAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjRDBENEJCIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjQTRCMzlBIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImN5bGluZGVyIiB4MT0iMTc1IiB5MT0iMCIgeDI9IjM2MCIgeTI9IjAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj48c3RvcCBzdG9wLWNvbG9yPSIjQzQ4NTVCIi8+PHN0b3Agb2Zmc2V0PSIuNSIgc3RvcC1jb2xvcj0iI0QxOUM3NCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0I3N0I1NiIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPgo8cmVjdCB3aWR0aD0iOTAwIiBoZWlnaHQ9IjU0MCIgZmlsbD0iI0RDRTBDRiIvPjxwYXRoIGQ9Ik0wIDM3Nmg5MDB2MTY0SDB6IiBmaWxsPSIjQ0NENEJDIi8+CjxlbGxpcHNlIGN4PSI0NzUiIGN5PSI0MzEiIHJ4PSIyNzYiIHJ5PSI0OCIgZmlsbD0iIzVCNzQ1QyIgb3BhY2l0eT0iLjE2Ii8+CjxwYXRoIGQ9Ik0zMzggNDA5VjE5M2ExMjcgMTI3IDAgMCAxIDI1NCAwdjIxNmgtNzFWMTk1YTU2IDU2IDAgMCAwLTExMiAwdjIxNFoiIGZpbGw9IiM3MThCNzEiLz48cGF0aCBkPSJNMzAyIDM5MVYxNzVhMTI3IDEyNyAwIDAgMSAyNTQgMHYyMTZoLTcxVjE3N2E1NiA1NiAwIDAgMC0xMTIgMHYyMTRaIiBmaWxsPSJ1cmwoI2FyY2gpIi8+PHBhdGggZD0ibTU1NiAzOTEgMzYgMThoLTcxbC0zNi0xOHoiIGZpbGw9IiM1MzZGNTkiLz48cGF0aCBkPSJtMzczIDM5MSAzNiAxOGgtNzFsLTM2LTE4eiIgZmlsbD0iIzUzNkY1OSIvPgo8cGF0aCBkPSJNMTU5IDMzMGgxODh2MTI2SDE1OVoiIGZpbGw9InVybCgjY3lsaW5kZXIpIi8+PGVsbGlwc2UgY3g9IjI1MyIgY3k9IjQ1NiIgcng9Ijk0IiByeT0iMzEiIGZpbGw9IiNCODdBNTUiLz48cGF0aCBkPSJNMTU5IDMzMGgxODh2MTI2SDE1OVoiIGZpbGw9InVybCgjY3lsaW5kZXIpIi8+PGVsbGlwc2UgY3g9IjI1MyIgY3k9IjMzMCIgcng9Ijk0IiByeT0iMzEiIGZpbGw9IiNEREI1OTEiLz4KPHBhdGggZD0ibTU4NSAzMjIgMTA2LTM2IDc5IDQ4LTEwNSAzOXoiIGZpbGw9IiNGMUVCRDYiLz48cGF0aCBkPSJtNTg1IDMyMiA4MCA1MXYxMDlsLTgwLTUyeiIgZmlsbD0iI0QyRDNCOSIvPjxwYXRoIGQ9Im02NjUgMzczIDEwNS0zOXYxMDlsLTEwNSAzOXoiIGZpbGw9IiNBQ0I5OUMiLz4KPGNpcmNsZSBjeD0iNjcxIiBjeT0iMjYzIiByPSI1OCIgZmlsbD0iIzU3NzQ1RSIvPjxwYXRoIGQ9Ik02MjcgMjI1YTU4IDU4IDAgMCAxIDgzIDc4IDU4IDU4IDAgMCAwLTgzLTc4WiIgZmlsbD0iIzQ4Njc1MCIvPjxjaXJjbGUgY3g9IjY1MSIgY3k9IjI0NSIgcj0iMjAiIGZpbGw9IiM2ODg1NkIiIG9wYWNpdHk9Ii43Ii8+CjxwYXRoIGQ9Ik05MSA4N2gxMTlNOTEgMTA1aDczIiBzdHJva2U9IiM4MTk0N0MiIHN0cm9rZS13aWR0aD0iMiIvPjxjaXJjbGUgY3g9Ijc5OSIgY3k9IjEwMCIgcj0iMjIiIHN0cm9rZT0iIzgxOTQ3QyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTc3NyAxMDBoNDRNNzk5IDc4djQ0IiBzdHJva2U9IiM4MTk0N0MiIHN0cm9rZS13aWR0aD0iMiIvPgo8L3N2Zz4K", "recipe": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNTQwIiBmaWxsPSJub25lIj4KPHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI1NDAiIGZpbGw9IiNFOEUwQzkiLz48cGF0aCBkPSJNMCAzMjhoOTAwdjIxMkgweiIgZmlsbD0iI0Q1QzdBNSIvPgo8cGF0aCBkPSJtNTc5LTQwIDMyMSAyMXY1NTlINjUwWiIgZmlsbD0iI0U1RDlCOSIvPjxnIHN0cm9rZT0iI0MyQUM4MyIgc3Ryb2tlLXdpZHRoPSIyIiBvcGFjaXR5PSIuNSI+PHBhdGggZD0ibTY1MCAwIDgwIDU0ME03MDEgMGw4MCA1NDBNNzUyIDBsODAgNTQwTTgwMyAwbDgwIDU0ME01OTAgNTRoMzEwTTYwMiAxMjBoMjk4TTYxMyAxODZoMjg3TTYyNSAyNTJoMjc1TTYzNiAzMThoMjY0TTY0OCAzODRoMjUyTTY1OSA0NTBoMjQxIi8+PC9nPgo8ZWxsaXBzZSBjeD0iNDA2IiBjeT0iNDExIiByeD0iMjU4IiByeT0iNTQiIGZpbGw9IiM4RjhGNjgiIG9wYWNpdHk9Ii4yIi8+PGVsbGlwc2UgY3g9IjM5OSIgY3k9IjMxOSIgcng9IjIyNiIgcnk9IjE1NCIgZmlsbD0iI0Y2RUVEQiIvPjxlbGxpcHNlIGN4PSIzOTkiIGN5PSIzMTkiIHJ4PSIxOTUiIHJ5PSIxMzAiIGZpbGw9IiNENEQyQUUiLz48ZWxsaXBzZSBjeD0iMzk5IiBjeT0iMzE5IiByeD0iMTg1IiByeT0iMTIwIiBmaWxsPSIjRTZFNUM2Ii8+CjxwYXRoIGQ9Ik00ODggMjk4YzQ2LTE2IDc5LTEwIDkzIDE2LTM3IDI1LTczIDE4LTkzLTE2WiIgZmlsbD0iIzZFN0I0MyIvPjxwYXRoIGQ9Ik00MjcgMjg3Yy0yMC00Mi0xMy03NCAxOS05NCAyNSAzOSAxOCA3NC0xOSA5NFoiIGZpbGw9IiM2ODc3NDgiLz48cGF0aCBkPSJNMzc2IDM0MGMtMzYgMzAtNzEgMzAtOTggMyAzNC0zMyA3Mi0zNSA5OC0zWiIgZmlsbD0iIzgxOTE1MyIvPjxwYXRoIGQ9Ik0zNTMgMjc3Yy00NS0xMS02NS0zNy01Ny03MiA0NiA1IDY5IDMyIDU3IDcyWiIgZmlsbD0iIzU5NkY0MyIvPjxwYXRoIGQ9Ik00NTcgMzYzYy02IDQ2LTMyIDY5LTY3IDY0LTEtNDYgMjUtNzEgNjctNjRaIiBmaWxsPSIjODE5MTUzIi8+CjxnIGZpbGw9IiNDNzlBNDgiPjxwYXRoIGQ9Im0zMzUgMjQ0IDU3LTI1IDI1IDQwLTU1IDMweiIvPjxwYXRoIGQ9Im00MjUgMzExIDYxLTE5IDIwIDQyLTU3IDIyeiIvPjxwYXRoIGQ9Im0zMjYgMzU3IDU3LTE3IDIyIDQyLTYwIDIweiIvPjxwYXRoIGQ9Im00NjQgMjQwIDQzLTIgMTAgNDQtNDggNHoiLz48L2c+CjxnIGZpbGw9IiNGMUQyNkYiPjxwYXRoIGQ9Im0zMzUgMjQ0IDU3LTI1IDEzIDIwLTU1IDI2eiIvPjxwYXRoIGQ9Im00MjUgMzExIDYxLTE5IDEwIDIwLTU4IDIyeiIvPjxwYXRoIGQ9Im0zMjYgMzU3IDU3LTE3IDExIDIwLTU5IDIweiIvPjxwYXRoIGQ9Im00NjQgMjQwIDQzLTIgNSAyMi00NiAzeiIvPjwvZz4KPGcgZmlsbD0iIzM2NEMzNSI+PGVsbGlwc2UgY3g9IjQwMCIgY3k9IjI5NyIgcng9IjE3IiByeT0iMTEiIHRyYW5zZm9ybT0icm90YXRlKC0yNSA0MDAgMjk3KSIvPjxlbGxpcHNlIGN4PSI1MTIiIGN5PSIzNjQiIHJ4PSIxNyIgcnk9IjExIiB0cmFuc2Zvcm09InJvdGF0ZSgyNSA1MTIgMzY0KSIvPjxlbGxpcHNlIGN4PSIyOTkiIGN5PSIyOTYiIHJ4PSIxNyIgcnk9IjExIiB0cmFuc2Zvcm09InJvdGF0ZSgtMTIgMjk5IDI5NikiLz48ZWxsaXBzZSBjeD0iNDI2IiBjeT0iMzkxIiByeD0iMTQiIHJ5PSIxMCIgdHJhbnNmb3JtPSJyb3RhdGUoLTI1IDQyNiAzOTEpIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNTEgMTM2KSByb3RhdGUoLTIyKSI+PGVsbGlwc2Ugcng9IjY4IiByeT0iNDgiIGZpbGw9IiNEOEFGNDciLz48ZWxsaXBzZSBjeD0iLTciIGN5PSItNyIgcng9IjYzIiByeT0iNDYiIGZpbGw9IiNGM0QzNkIiLz48cGF0aCBkPSJNLTY1LThjOS0xMSAxMy0xNSAyMy0yM000MCAyMWM5LTQgMTQtOCAxOC0xNSIgc3Ryb2tlPSIjRTZCQjQ5IiBzdHJva2Utd2lkdGg9IjMiLz48L2c+CjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDY5NyA0MDQpIHJvdGF0ZSgxNSkiPjxlbGxpcHNlIHJ4PSI3NyIgcnk9IjM5IiBmaWxsPSIjQzNBMDUxIi8+PGVsbGlwc2UgY3k9Ii04IiByeD0iNzciIHJ5PSIzOSIgZmlsbD0iI0Y0RDU3NiIvPjxlbGxpcHNlIGN5PSItOCIgcng9IjY1IiByeT0iMzAiIGZpbGw9IiNGNEU1QUUiLz48ZyBzdHJva2U9IiNFQkM1NjQiIHN0cm9rZS13aWR0aD0iMyI+PHBhdGggZD0iTTAtOC01Ny0yMU0wLTgtMjktMzVNMC04IDIwLTM2TTAtOCA1Ni0yNE0wLTggNjEgME0wLTggMzYgMTZNMC04LTEzIDIwTTAtOC01MiA4Ii8+PC9nPjwvZz4KPHBhdGggZD0iTTEwMiAzNDRjLTE3IDUxLTEzIDkzIDIwIDE0OSIgc3Ryb2tlPSIjNjk3MjQ5IiBzdHJva2Utd2lkdGg9IjQiLz48cGF0aCBkPSJNMTA1IDM2OGMtMzctMi01MS0yMS00Ny00NSAzMSA1IDQ3IDIxIDQ3IDQ1Wk0xMDYgNDExYy0zNSA2LTU2LTktNjAtMzIgMzItNCA1MSA3IDYwIDMyWk0xMTcgNDU1Yy0xMC0zNCAzLTU4IDI3LTY2IDggMzAtMSA1My0yNyA2NloiIGZpbGw9IiM3NDgyNEYiLz4KPC9zdmc+Cg==", "research": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgNTQwIiBmaWxsPSJub25lIj4KPHJlY3Qgd2lkdGg9IjkwMCIgaGVpZ2h0PSI1NDAiIGZpbGw9IiNERUQ5Q0QiLz48cGF0aCBkPSJNMCAzODkgOTAwIDI5N3YyNDNIMFoiIGZpbGw9IiNDQ0M4QkMiLz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDM3IDI2NCkgcm90YXRlKC04KSI+PHJlY3QgeD0iLTI1OCIgeT0iLTE5MyIgd2lkdGg9IjUxMCIgaGVpZ2h0PSIzOTkiIHJ4PSI1IiBmaWxsPSIjOUE5QTg4IiBvcGFjaXR5PSIuMiIvPjxyZWN0IHg9Ii0yNzEiIHk9Ii0yMDYiIHdpZHRoPSI1MTAiIGhlaWdodD0iMzk5IiByeD0iNSIgZmlsbD0iI0Y3RjJFNyIvPjxyZWN0IHg9Ii0yMzUiIHk9Ii0xNzEiIHdpZHRoPSIxMTQiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiNCRTc4NTQiLz48cmVjdCB4PSItMjM1IiB5PSItMTQzIiB3aWR0aD0iMjkwIiBoZWlnaHQ9IjE3IiByeD0iNCIgZmlsbD0iIzM1NEQ0RCIvPjxyZWN0IHg9Ii0yMzUiIHk9Ii0xMTMiIHdpZHRoPSIxOTQiIGhlaWdodD0iOSIgcng9IjQiIGZpbGw9IiNDMUM0QjQiLz4KPGcgc3Ryb2tlPSIjRDhEN0M5IiBzdHJva2Utd2lkdGg9IjEuNSI+PHBhdGggZD0iTS0yMzUtMzdoNDI1TS0yMzUgMTNoNDI1TS0yMzUgNjNoNDI1TS0yMzUgMTEzaDQyNSIvPjwvZz4KPGcgZmlsbD0iI0E3QjU5RCI+PHJlY3QgeD0iLTIyMCIgeT0iNjMiIHdpZHRoPSIzOCIgaGVpZ2h0PSI1MCIgcng9IjIiLz48cmVjdCB4PSItMTUyIiB5PSIzMyIgd2lkdGg9IjM4IiBoZWlnaHQ9IjgwIiByeD0iMiIvPjxyZWN0IHg9Ii04NCIgeT0iNDciIHdpZHRoPSIzOCIgaGVpZ2h0PSI2NiIgcng9IjIiLz48cmVjdCB4PSItMTYiIHk9Ii01IiB3aWR0aD0iMzgiIGhlaWdodD0iMTE4IiByeD0iMiIvPjxyZWN0IHg9IjUyIiB5PSItMzAiIHdpZHRoPSIzOCIgaGVpZ2h0PSIxNDMiIHJ4PSIyIi8+PHJlY3QgeD0iMTIwIiB5PSItNjUiIHdpZHRoPSIzOCIgaGVpZ2h0PSIxNzgiIHJ4PSIyIi8+PC9nPgo8cGF0aCBkPSJtLTIwMSA0MCA2OC0zMyA2OCA4TDMtMzZsNjgtMTkgNjgtNDAiIHN0cm9rZT0iI0I4NkI0OCIgc3Ryb2tlLXdpZHRoPSI0IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4KPGcgZmlsbD0iI0I4NkI0OCIgc3Ryb2tlPSIjRjdGMkU3IiBzdHJva2Utd2lkdGg9IjMiPjxjaXJjbGUgY3g9Ii0yMDEiIGN5PSI0MCIgcj0iNiIvPjxjaXJjbGUgY3g9Ii0xMzMiIGN5PSI3IiByPSI2Ii8+PGNpcmNsZSBjeD0iLTY1IiBjeT0iMTUiIHI9IjYiLz48Y2lyY2xlIGN4PSIzIiBjeT0iLTM2IiByPSI2Ii8+PGNpcmNsZSBjeD0iNzEiIGN5PSItNTUiIHI9IjYiLz48Y2lyY2xlIGN4PSIxMzkiIGN5PSItOTUiIHI9IjYiLz48L2c+CjxyZWN0IHg9Ii0yMzUiIHk9IjE0NSIgd2lkdGg9Ijg1IiBoZWlnaHQ9IjYiIHJ4PSIzIiBmaWxsPSIjQzJDNUI2Ii8+PHJlY3QgeD0iLTEzNyIgeT0iMTQ1IiB3aWR0aD0iNzIiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiNDMkM1QjYiLz48cmVjdCB4PSItNTIiIHk9IjE0NSIgd2lkdGg9IjgyIiBoZWlnaHQ9IjYiIHJ4PSIzIiBmaWxsPSIjQzJDNUI2Ii8+PC9nPgo8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MTUgMzYyKSByb3RhdGUoMTUpIj48cmVjdCB4PSItMTA1IiB5PSItMTA0IiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjIxMCIgcng9IjUiIGZpbGw9IiNCQTcxNEYiLz48Y2lyY2xlIHI9IjY0IiBzdHJva2U9IiNFQ0MxQTEiIHN0cm9rZS13aWR0aD0iMjYiLz48cGF0aCBkPSJNMC02NGE2NCA2NCAwIDAgMSA1Ni41IDk0IiBzdHJva2U9IiNGN0U1QzgiIHN0cm9rZS13aWR0aD0iMjYiLz48cGF0aCBkPSJNLTY0IDBhNjQgNjQgMCAwIDEgNjQtNjQiIHN0cm9rZT0iIzUzNkM1RCIgc3Ryb2tlLXdpZHRoPSIyNiIvPjwvZz4KPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTEwIDM0MSkgcm90YXRlKDE5KSI+PHJlY3QgeD0iLTciIHk9Ii0xMTgiIHdpZHRoPSIxNCIgaGVpZ2h0PSIyMjkiIHJ4PSI0IiBmaWxsPSIjM0M1NTUyIi8+PHBhdGggZD0ibS03IDExMSA3IDI0IDctMjRaIiBmaWxsPSIjQjE4RTYxIi8+PHBhdGggZD0ibS0yIDEyOCAyIDcgMi03WiIgZmlsbD0iIzMyNEI0OSIvPjxyZWN0IHg9Ii03IiB5PSItMTE4IiB3aWR0aD0iMTQiIGhlaWdodD0iMjAiIHJ4PSIzIiBmaWxsPSIjQzlBQjdBIi8+PC9nPgo8L3N2Zz4K", "logo": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgZmlsbD0ibm9uZSI+PHBhdGggZD0iTTEwIDhhNCA0IDAgMCAxIDQtNGgyMGE0IDQgMCAwIDEgNCA0djM2TDI0IDM1IDEwIDQ0WiIgZmlsbD0iI0M4NzU1MCIvPjxwYXRoIGQ9Ik0yNCAyOGMtMTAgMC0xMy0xMi00LTE1IDUtMiAxMCAwIDEwIDUgMCA0LTQgNy0xMCA3IiBzdHJva2U9IiNGQUYzRTUiIHN0cm9rZS13aWR0aD0iMy41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4K"};
+const SAMPLE = [{"title": "Let the light change first", "url": "https://docs.blender.org/manual/en/latest/render/lights/light_object.html", "type": "article", "art": "design", "body": "Leave the camera still. Move a single light across an empty room until the shadow reaches the door. Now let someone knock.", "collection": "film", "cover": "", "photos": []}, {"title": "Two cuts, one sunset", "url": "https://www.blackmagicdesign.com/products/davinciresolve/training", "type": "video", "art": "film", "body": "Grade the same shot twice, once for the last warm minute of the day and once for the first cold minute of night. Which one makes you expect a visitor?", "collection": "film", "cover": "", "photos": []}, {"title": "Hold the last note", "url": "https://www.thisisclassicalguitar.com/lessons/", "type": "article", "art": "music", "body": "Play four notes on the guitar. Let the last one ring under the next shot, then try the cut in complete silence. I keep coming back to the quiet version.", "collection": "film", "cover": "", "photos": []}];
+'use strict';
+const types = ['article','video','recipe','repository','report','image','other'];
+const covers = {article:'research',image:'design',video:'film',recipe:'recipe',repository:'code',report:'research',other:'design'};
+const escapeHtml = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function safeLink(raw) {
+  try {
+    const v = String(raw || '').trim();
+    if (!v || v.length > 16000 || !/^https?:\/\//i.test(v)) return '';
+    const u = new URL(v);
+    return u.username || u.password || (!u.hostname.includes('.') && u.hostname!=='localhost') || u.href.length > 16000 ? '' : u.href;
+  } catch {return '';}
+}
+const host = s => new URL(s).hostname.replace(/^www\./,'');
+const cleanImage = s => typeof s === 'string' && s.length <= 30000000 && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(s);
+function formatted(text) {
+  return String(text).split(/(https?:\/\/[^\s<>"']+)/ig).map((part,i)=>{
+    if(!(i%2))return escapeHtml(part);
+    const label=part.replace(/[.,;!?]+$/,'');
+    const url=safeLink(label);
+    return url?'<a target="_blank" rel="noopener noreferrer" href="'+escapeHtml(url)+'">'+escapeHtml(label)+'</a>'+escapeHtml(part.slice(label.length)):escapeHtml(part);
+  }).join('');
+}
+function readBackup(obj){
+  if(!obj || obj.version!==1 || !Array.isArray(obj.items) || !Array.isArray(obj.collections) || obj.items.length>20000) throw Error('Choose a Curio version 1 JSON export with up to 20,000 notes.');
+  const folders=new Map(obj.collections.filter(c=>c&&typeof c.id==='string'&&c.id&&typeof c.name==='string').map(c=>[c.id,c.name.slice(0,80)]));
+  const entries=obj.items.map(i=>{
+    const url=safeLink(i?.url);
+    if(!url)throw Error('One entry does not have a valid web link. Check the backup and try again.');
+    const why=String(i.why||''),notes=String(i.notes||'');
+    return {url,title:String(i.title||host(url)).slice(0,500),body:[why,notes].filter(Boolean).join('\n\n'),original:{why,notes},
+      collection:folders.has(i.collectionId)?i.collectionId:'',type:types.includes(i.type)?i.type:'other',
+      art:typeof i.cover==='string'&&/^assets\/(music|design|film|research|code|recipe)\.svg$/.test(i.cover||'')?i.cover.slice(7,-4):'',
+      cover:cleanImage(i.cover)?i.cover:'',photos:Array.isArray(i.images)?i.images.filter(x=>cleanImage(x?.data)).map(x=>x.data).slice(0,30):[],archived:!!i.archived};
+  });
+  return {folders,entries};
+}
+function sharedData(entries,chosen,config){
+  const name=String(config.title||'').trim().slice(0,80)||'Shared collection';
+  const selected=[];
+  for(const id of chosen){
+    const item=entries[id]; if(!item)continue;
+    const show=item.showText??config.notes;
+    const text=show?item.body:'';
+    const original=show&&item.original&&text===[item.original.why,item.original.notes].filter(Boolean).join('\n\n')?item.original:null;
+    const art=Object.hasOwn(ART,item.art)&&item.art!=='logo'?item.art:covers[item.type]||'design';
+    selected.push({id,title:item.title,url:item.url,type:item.type,art,cover:config.images?item.cover:'',photos:config.images?item.photos:[],text,original});
+  }
+  return {name,author:config.author.trim(),intro:config.intro.trim(),selected};
+}
+function asCurio(data,now=Date.now()){
+  const items=data.selected.map((i,n)=>{
+    let why=i.original?.why??'',notes=i.original?.notes??i.text;
+    if(why.length>10000||notes.length>100000)throw Error('A note is too long for Curio. Shorten it before exporting.');
+    return {id:'note-'+(n+1),url:i.url,title:i.title,why,notes,description:'',type:i.type,collectionId:'selection',tags:[],
+    cover:i.cover||'assets/'+i.art+'.svg',images:i.photos.map((pic,j)=>({id:'clip-'+(n+1)+'-'+(j+1),name:'Clipping-'+(j+1)+'.'+pic.split(';')[0].split('/')[1],data:pic})),
+    archived:false,favorite:false,demo:false,createdAt:now-n,updatedAt:now-n};
+  });
+  return {version:1,collections:[{id:'selection',name:data.name,color:'#b86646'}],items,settings:{demoDismissed:true}};
+}
+const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>';
+function reader(data,editable=false){
+  const count=data.selected.length;
+  const cards=data.selected.map(i=>{
+    const pic=i.cover||ART[i.art];
+    return '<article class="entry">'+(editable?'<button type="button" class="edit" data-edit="'+Number(i.id)+'" aria-label="Edit '+escapeHtml(i.title)+'">Edit</button>':'')+
+    '<a class="lead" href="'+escapeHtml(i.url)+'" target="_blank" rel="noopener noreferrer"><img class="cover" loading="lazy" alt="" src="'+pic+'"><div class="origin"><span>'+escapeHtml(host(i.url))+'</span>'+arrow+'</div><h2>'+escapeHtml(i.title)+'</h2></a>'+
+    (i.text?'<p class="writing">'+formatted(i.text)+'</p>':'')+
+    (i.photos.length?'<div class="clippings">'+i.photos.map((src,j)=>'<img loading="lazy" src="'+src+'" alt="Clipping '+(j+1)+'">').join('')+'</div>':'')+'</article>';
+  }).join('');
+  return '<div class="collection"><div class="mast"><div class="wordmark"><img alt="" src="'+ART.logo+'"><span>curio<b>.</b></span></div><span class="by">'+(data.author?'Shared by '+escapeHtml(data.author):'Shared collection')+'</span></div>'+
+  '<div class="hero"><h1>'+escapeHtml(data.name)+'</h1>'+(data.intro?'<p class="intro">'+formatted(data.intro)+'</p>':'')+'</div>'+
+  '<div class="shelf '+(count===1?'solo':count===2?'pair':'')+'">'+(cards||'<div class="empty">Choose a note or drop a link here to begin.</div>')+'</div>'+
+  '<footer><em>Collected with Curio.</em><span>'+count+(count===1?' note':' notes')+'</span></footer></div>';
+}
+function htmlFile(data,css){
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>'+escapeHtml(data.name)+' · Curio</title><style>'+css+'</style></head><body><main>'+reader(data)+'</main></body></html>';
+}
+function droppedUrl(dt) {
+  const uri=dt.getData('text/uri-list')||dt.getData('text/plain');
+  return uri.split(/\r?\n/).map(t=>t.trim()).filter(t=>t&&!t.startsWith('#')).map(safeLink).find(Boolean)||'';
+}
+
+const $=id=>document.getElementById(id);
+let entries=[], folders=new Map(), chosen=new Set(), sample=false, active=-1, toastTimer, previewUrl=null, sourceName='';
+const readConfig=()=>({title:$('title').value,author:$('author').value,intro:$('intro').value,notes:$('notes').checked,images:$('images').checked});
+const getShare=()=>sharedData(entries,chosen,readConfig());
+function toast(s){$('status').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('status').textContent='',6000);}
+function resetState(data,example=false){
+  entries=data.entries;folders=data.folders;sample=example;for(const e of entries)e.showText=example;chosen=new Set(example?entries.map((e,n)=>n):[]);
+  $('filter').replaceChildren(new Option('All collections','*'));
+  for(const [id,name] of folders)$('filter').add(new Option(name,'f'+id));
+  if(entries.some(e=>!e.collection))$('filter').add(new Option('Unsorted','f'));
+  $('search').value='';$('notes').checked=example;$('notes').indeterminate=false;$('images').checked=false;
+  if(!example){$('title').value='';$('title').placeholder='Shared collection';$('author').value='';$('intro').value='';}
+  $('source').textContent=example?'Try the sample or open a Curio export. Everything stays in this browser tab.':sourceName||'Drop a link here or choose Add link. The original collection stays on your device.';
+  $('badge').hidden=!example;showList();render();
+}
+function visible(){
+  const q=$('search').value.trim().toLowerCase(), filter=$('filter').value;
+  return entries.map((e,i)=>i).filter(i=>(filter==='*'||entries[i].collection===filter.slice(1))&&(!q||(entries[i].title+' '+entries[i].url).toLowerCase().includes(q)));
+}
+function showList(){
+  const filtered=visible(),box=$('list'),old=box.scrollTop;
+  box.innerHTML=filtered.map(i=>'<label class="check"><input type="checkbox" value="'+i+'" '+(chosen.has(i)?'checked':'')+'><span><b>'+escapeHtml(entries[i].title)+'</b><small>'+escapeHtml(host(entries[i].url))+(entries[i].archived?' · Archived':'')+'</small></span></label>').join('')||'<p>No matching notes</p>';
+  box.scrollTop=old;
+  $('choose').disabled=!filtered.length;
+  $('choose').textContent='Select shown ('+filtered.length+')';
+}
+function render(){
+  const data=getShare(), n=data.selected.length;
+  const flags=Array.from(chosen,i=>!!entries[i].showText);
+  $('notes').indeterminate=flags.some(Boolean)&&!flags.every(Boolean);
+  $('notes').checked=flags.length>0&&flags.every(Boolean);
+  $('notes').disabled=!n;
+  $('count').textContent=n+(n===1?' note selected':' notes selected');
+  $('html').disabled=$('json').disabled=$('show').disabled=$('clear').disabled=!n;
+  $('preview').innerHTML=reader(data,true);
+}
+function togglePanel(visible){$('panel').classList.toggle('hiddenmobile',!visible);$('options').setAttribute('aria-expanded',String(visible));$('options').textContent=visible?'Hide options':'Choose notes';}
+$('options').onclick=()=>togglePanel($('panel').classList.contains('hiddenmobile'));
+$('search').oninput=showList;$('filter').onchange=showList;
+$('list').onchange=e=>{if(e.target.type!=='checkbox')return;const n=Number(e.target.value);if(e.target.checked)chosen.add(n);else chosen.delete(n);render();};
+$('clear').onclick=()=>{chosen.clear();showList();render();};
+$('choose').onclick=()=>{visible().forEach(i=>chosen.add(i));showList();render();};
+$('notes').onchange=()=>{for(const i of chosen)entries[i].showText=$('notes').checked;render();};
+$('images').onchange=render;
+for(const field of ['author','title','intro'])$(field).oninput=()=>{markEdited();render();};
+function markEdited(){
+  if(sample){sample=false;$('badge').hidden=true;$('source').textContent='Editing a copy of the sample. Save a Curio file to keep your changes.';}
+}
+function canReplace(){return !entries.length||sample||confirm('Replace this working selection? Save either export first if you want to keep it.');}
+$('blank').onclick=()=>{if(canReplace()){sourceName='';resetState({entries:[],folders:new Map()});$('title').focus();}};
+$('load').onclick=()=>$('files').click();
+$('files').onchange=()=>{const file=$('files').files[0];$('files').value='';if(file)load(file);};
+async function load(file){
+  if(!canReplace())return;
+  try {
+    if(file.size>250*1024*1024)throw Error('Choose a backup smaller than 250 MB.');
+    let obj;
+    try{obj=JSON.parse(await file.text());}catch{throw Error('Open a JSON backup made with Export my collection in Curio.');}
+    const data=readBackup(obj);
+    sourceName=file.name+' · '+data.entries.length+' notes. Select the ones you want to share.';
+    resetState(data);togglePanel(true);toast('Backup opened locally. No notes are selected yet.');
+  }catch(error){toast(error.message);}
+}
+function edit(i=-1,url=''){
+  active=i;const e=entries[i];
+  $('edhead').textContent=e?'Edit for sharing':'Add a link';
+  $('edhint').textContent=!e&&sample?'Your first link starts a fresh collection in place of the sample. Drop related links into Notes.':'Drop another link into Notes to keep it with this card. The main link stays the same.';
+  $('subject').value=e?.title||'';$('link').value=e?.url||url;$('writing').value=e?.body||'';
+  $('writing').maxLength=Math.max(100000,$('writing').value.length);
+  $('reveal').checked=e?e.showText:(!entries.length||$('notes').checked);
+  $('error').textContent='';$('editor').showModal();$(url||e?'subject':'link').focus();
+}
+$('add').onclick=()=>edit();
+$('preview').onclick=e=>{const b=e.target.closest('button[data-edit]');if(b)edit(Number(b.dataset.edit));};
+$('cancel').onclick=()=>$('editor').close();
+$('editform').onsubmit=e=>{
+  e.preventDefault();let url=$('link').value.trim();if(!/^[a-z][a-z\d+.-]*:/i.test(url))url='https://'+url;
+  url=safeLink(url);const body=$('writing').value;
+  if(!url){$('error').textContent='Enter a valid HTTP or HTTPS address without embedded credentials.';return;}
+  if(entries.some((x,i)=>x.url===url&&i!==active)){$('error').textContent='That link is already here. Choose the existing note instead.';return;}
+  if(body.length>100000&&body!==entries[active]?.body){$('error').textContent='Please shorten this note to 100,000 characters for Curio.';return;}
+  const old=entries[active];const item={...(old||{type:'other',collection:'',photos:[],cover:'',art:'design'}),url,title:$('subject').value.trim()||host(url),body,showText:$('reveal').checked};
+  if(!old){if(sample){sourceName='';resetState({entries:[],folders:new Map()});}active=entries.length;if(!$('filter').querySelector('option[value="f"]'))$('filter').add(new Option('Unsorted','f'));}
+  markEdited();entries[active]=item;chosen.add(active);$('editor').close();$('filter').value='*';$('search').value='';showList();render();
+};
+function saveBlob(content,type,name,preview=false){
+  const blob=new Blob([content],{type});const href=URL.createObjectURL(blob);
+  if(preview){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=href;const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();return;}
+  const a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);
+}
+function exportSelection(format){
+  try{
+    const data=getShare();if(!data.selected.length)return;
+    const name=(data.name.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'')||'Collection').slice(0,72);
+    if(format==='json'){
+      const out=JSON.stringify(asCurio(data),null,2);
+      if(new Blob([out]).size>180*1024*1024)throw Error('This selection exceeds Curio’s 180 MB library limit. Choose fewer images or cards.');
+      saveBlob(out,'application/json','Curio-'+name+'.json');
+    }else saveBlob(htmlFile(data,$('reader').textContent),'text/html;charset=utf-8','Curio-'+name+'.html',format==='preview');
+  }catch(e){toast(e.message);}
+}
+$('json').onclick=()=>exportSelection('json');$('html').onclick=()=>exportSelection('html');$('show').onclick=()=>exportSelection('preview');
+let dragCounter=0;
+const accepts=dt=>Array.from(dt.types).some(t=>['Files','text/plain','text/uri-list'].includes(t));
+function stopDrop(){dragCounter=0;document.body.classList.remove('dropping');$('writing').classList.remove('drophere');}
+document.addEventListener('dragenter',e=>{if(!accepts(e.dataTransfer))return;e.preventDefault();dragCounter++;if(!$('editor').open)document.body.classList.add('dropping');});
+document.addEventListener('dragover',e=>{if(!accepts(e.dataTransfer))return;e.preventDefault();e.dataTransfer.dropEffect='copy';$('writing').classList.toggle('drophere',e.target===$('writing'));});
+document.addEventListener('dragleave',()=>{if(--dragCounter<=0)stopDrop();});
+document.addEventListener('dragend',stopDrop);
+document.addEventListener('drop',e=>{
+  e.preventDefault();stopDrop();const dt=e.dataTransfer;
+  if(!$('editor').open&&dt.files.length){load(dt.files[0]);return;}
+  const url=droppedUrl(dt);
+  if(!url){if($('editor').open)$('error').textContent='Drop a web link here.';else toast('Drop an HTTP or HTTPS link, or a Curio JSON backup.');return;}
+  if($('editor').open){
+    if(e.target===$('link')){$('link').value=url;return;}
+    const field=$('writing'),start=field.selectionStart;
+    const addition=(start&&!/\s/.test(field.value[start-1])?'\n':'')+url+(start<field.value.length?'\n':'');
+    if(field.value.length+addition.length>field.maxLength){$('error').textContent='There is no room for that link in this note.';return;}
+    field.setRangeText(addition,start,start,'end');field.focus();return;
+  }
+  const match=entries.findIndex(entry=>entry.url===url);
+  if(match>=0)edit(match);else edit(-1,url);
+});
+resetState({entries:SAMPLE,folders:new Map([['film','Film & sound']])},true);
+
+</script></body></html>

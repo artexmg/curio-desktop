@@ -1,0 +1,68 @@
+<div align="center">
+  <img src="dist/assets/icon.png" width="76" alt="">
+  <h1>Curio</h1>
+  <p><strong>Save the link. Remember why.</strong></p>
+  <p>A visual library for the articles, videos, recipes and projects you want to come back to.<br>Keep notes and screenshots beside each link, right on your computer.</p>
+  <p>
+    <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64-Setup.exe">Download for Windows x64</a></strong>
+    &nbsp; · &nbsp;
+    <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Mac-Apple-Silicon.dmg">Download for Mac with Apple silicon</a></strong>
+  </p>
+  <p><em>Both installers include Electron. No GitHub account required.</em></p>
+  <p><a href="docs/guide.md">Getting started</a> &nbsp; · &nbsp; <a href="extension-preview/README.md">Chrome &amp; Edge clipper</a> &nbsp; · &nbsp; <a href="https://github.com/artexmg/curio-desktop/releases/latest">Release notes and checksums</a></p>
+</div>
+
+![Curio’s card grid with illustrated covers for a film project, a programming toolkit, a recipe, guitar lessons, an archive and Blender.](docs/images/library.png)
+
+Open a card to visit the original in your browser. Choose **Edit** to read your notes. If you feel like browsing, **Rediscover** picks a card at random.
+
+## From a saved link to a short film
+
+Imagine the final shot of a film. The street has gone blue, but one kitchen window is still warm. You find a color grading reference and a lighting guide. A month from now, will you remember what you wanted to try?
+
+### 1. Write down the idea
+
+Drag a link from your browser into Curio. Put the idea in **Why I saved this** so you can see it on the card. Use **My notes** for what to try next, and paste a still from the scene alongside it.
+
+<p align="center">
+  <img src="docs/images/editor.png" width="590" alt="A DaVinci Resolve card with a reminder about the first five minutes after sunset and a note to try a cool blue grade while keeping the kitchen window warm.">
+</p>
+
+### 2. Find both references with one tag
+
+Give the Resolve and Blender cards the same **Short film** tag. Each can carry another tag, like **Color** or **Lighting**. Click **Short film** to see both together, or search for a detail you remember, like “kitchen.”
+
+![Curio’s film collection in list view, filtered to the two cards tagged Short film.](docs/images/collection.png)
+
+### 3. Send the idea to a friend
+
+Choose **Share results** and name the selection *Light after dusk*. Save an **HTML page** your friend can open in a browser or a **Curio JSON file** they can import.
+
+HTML includes clickable cover thumbnails by default. **Find website previews** looks up missing images, and Curio fills any gaps with illustrations. You can turn off covers and choose whether to include notes, tags and clippings. Titles and full URLs always travel with the file.
+
+![The sharing dialog showing the selected cards, optional fields and a preview of Light after dusk as the reader will see it.](docs/images/sharing.png)
+
+### Try the example
+
+[See the finished page](docs/images/reader.png) or try it yourself. Choose **Download raw file** on either GitHub file page below.
+
+- [light-after-dusk.html](docs/examples/light-after-dusk.html) opens in a browser. See the two cards exactly as a friend would receive them.
+- [light-after-dusk.json](docs/examples/light-after-dusk.json) adds the cards to Curio. Choose **On this device → Import a collection** and select the file. Curio skips links you already have.
+
+## A few other ways to use Curio
+
+| Save | Leave yourself a clue | Find it later |
+| --- | --- | --- |
+| A guitar lesson | “At 6:40, slow the right hand down and watch the thumb.” | Search `thumb` during practice. |
+| A recipe | “Roast the tomatoes first. Half the lemon was plenty.” | Filter your food collection by `Make again`. |
+| A GitHub project | “Try this review workflow on the next small pull request.” | Filter by **Repositories** or star it for **Favorites**. |
+
+## Where your library lives
+
+Curio works locally without a Curio account. Notes and saved images are available offline. Links still point to the original sites. Export a JSON backup whenever you like.
+
+For a second computer, choose **Sync devices** and connect a private OneDrive, Dropbox or network folder. Use the same folder on your other Mac or PC. Everyone with access to that folder can read the whole library, including archived cards. Send a share file when you only want someone to see a selection.
+
+[Set up sync and backups](docs/guide.md#sync-devices) · [Install and update](docs/guide.md#install-and-open) · [Run from source](docs/development.md)
+
+The Windows installer is unsigned and the Mac build is ad hoc signed without notarization. Your computer may show a warning on first launch.

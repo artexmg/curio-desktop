@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Save to Curio</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <span class="mark" aria-hidden="true">c</span>
+    <span class="brand">curio<span class="dot">.</span></span>
+    <span class="eyebrow">WEB CLIPPER</span>
+  </header>
+  <main>
+    <h1>Keep something good.</h1>
+    <p class="intro">A little context makes it worth coming back to.</p>
+    <form id="capture-form">
+      <label for="title">Title</label>
+      <input id="title" name="title" maxlength="300" required autocomplete="off">
+      <label for="url">Page URL</label>
+      <input id="url" name="url" type="url" maxlength="4096" required spellcheck="false" autocomplete="off">
+      <label for="why">Why are you saving this?</label>
+      <textarea id="why" name="why" rows="2" maxlength="2000" placeholder="An idea to try, a detail to remember…"></textarea>
+      <div class="label-row">
+        <label for="notes">Notes <span class="optional">optional</span></label>
+        <button id="capture-selection" type="button" class="text-button">Add selected text</button>
+      </div>
+      <textarea id="notes" name="notes" rows="3" maxlength="6000" placeholder="Your thoughts or a passage from the page"></textarea>
+      <button id="desktop" type="submit" class="primary">Open in desktop app <span aria-hidden="true">↗</span></button>
+      <button id="web" hidden type="button" class="secondary">Open in web app</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <p class="footnote">Review your clipping in Curio, then save it.</p>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

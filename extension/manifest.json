@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Curio Clipper",
+  "version": "0.1.0",
+  "description": "Keep a useful page, a thought, and the reason it matters in your Curio collection.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Save to Curio",
+    "default_popup": "popup.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  }
+}

@@ -1,0 +1,130 @@
+#share-dialog {
+  width: min(1060px, calc(100vw - 32px));
+  max-width: none;
+  height: min(760px, 93dvh);
+}
+#share-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#share-heading {
+  margin: 0;
+  font: 28px var(--serif);
+  letter-spacing: -.6px;
+  color: #3e513b;
+}
+#share-close { font-size: 24px; }
+#share-dialog button:disabled { cursor: default; }
+#share-dialog input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#share-dialog .share-body {
+  display: grid;
+  grid-template-columns: minmax(290px, 34%) minmax(0, 1fr);
+  min-height: 0;
+}
+.share-options {
+  padding: 22px 24px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  color: #45563f;
+  font-size: 13px;
+}
+.share-options label { display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.share-options input[type=checkbox] {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.share-options label[for=share-title], .share-options legend { font-weight: 600; padding: 0; }
+#share-title {
+  margin-top: 8px;
+  border: 1px solid #d7ddce;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+}
+.share-options .share-all { margin: 20px 0 10px; }
+#share-count { margin-left: auto; color: #607454; font-size: 12px; }
+.share-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 116px;
+  flex: 1 0 116px;
+  border-block: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.share-list label {
+  padding: 12px 4px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
+}
+.share-list label:hover { background: #f4f6ef; }
+.share-list label + label { border-top: 1px solid var(--line); }
+.share-list label input { margin-top: 2px; }
+.share-list small { display: block; color: #617158; margin-top: 4px; font-size: 12px; }
+.share-options p { color: #7b5131; font-size: 12px; line-height: 1.5; margin: 12px 0 20px; }
+.share-options fieldset { display: grid; padding: 12px 0 0; margin: 0; gap: 11px; border: 0; }
+.share-options #share-image-warning { margin-bottom: 0; }
+.share-reader {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  background: #f7f7f1;
+  border-left: 1px solid var(--line);
+}
+.share-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ebeee4;
+  color: #506447;
+  padding: 6px 22px;
+  min-height: 42px;
+  font-size: 12px;
+  font-weight: 500;
+}
+#share-pages button { margin-inline: 4px; font-size: 16px; }
+#share-preview { padding: 26px; overflow: auto; }
+#share-preview:focus-visible { outline-offset: -4px; }
+#share-dialog .dialog-footer { flex-wrap: wrap; }
+#share-status { color: #59684f; font-size: 12px; line-height: 1.55; max-width: 400px; flex: 1 1 230px; }
+#share-dialog [data-format] { font-size: 13px; }
+@media (max-width: 700px) {
+  #share-dialog .share-body { display: block; overflow: auto; }
+  .share-list { max-height: 220px; flex-basis: auto; }
+  .share-reader { border-left: 0; }
+  #share-preview { padding: 20px; }
+  #share-dialog .dialog-top, #share-dialog .dialog-footer { padding: 12px 15px; }
+  #share-dialog [data-format] { font-size: 12px; padding: 11px 9px; flex: 1; }
+  #share-status { flex-basis: 100%; max-width: none; }
+}
+.share-options .cover-options {
+  margin: 0 0 15px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eff2e9;
+}
+.cover-options label { font-weight: 600; }
+.cover-options small:not(:empty) {
+  display: block;
+  font-size: 12px;
+  color: #51634b;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+.cover-options .text-button { padding: 3px 0; font-size: 12px; margin-top: 8px; }
+#share-fetch[hidden] { display: none; }
+.share-options .share-all { margin-top: 13px; }
+.share-options p { margin: 9px 0 12px; }
+.share-options fieldset { grid-template-columns: 1fr 1fr; padding-top: 10px; }
+@media (max-width: 890px) {
+  .share-options fieldset { grid-template-columns: 1fr; }
+}

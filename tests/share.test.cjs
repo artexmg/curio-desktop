@@ -1,0 +1,203 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { validateLibrary } = require('../desktop/library.cjs');
+require('../dist/model.js');
+
+// Use the actual offline file, including its embedded artwork and sample.
+const html = fs.readFileSync(path.join(__dirname, '../share/Curio-Share.html'), 'utf8');
+const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(script);
+const core = script.slice(0, script.indexOf('const $=id=>'));
+const share = vm.runInNewContext(core + '\n({ SAMPLE, readBackup, sharedData, asCurio, htmlFile, safeLink, droppedUrl })', { URL });
+const options = { title: 'Three studies', author: 'Sam', intro: '', notes: false, images: false };
+const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAgMBApTnhakAAAAASUVORK5CYII=';
+
+test('a shared file passes desktop validation and imports into the current collection format', () => {
+  const sample = share.sharedData(share.SAMPLE, new Set([1, 0]), { ...options, notes: true });
+  const backup = validateLibrary(JSON.parse(JSON.stringify(share.asCurio(sample))));
+  const empty = { version: 1, collections: [], items: [], settings: {} };
+  const { library, added } = CurioModel.mergeLibraries(empty, backup);
+  assert.equal(added, 2);
+  assert.equal(library.collections[0].name, options.title);
+  assert.equal(library.items[0].url, share.SAMPLE[1].url);
+  assert.equal(library.items[0].notes, share.SAMPLE[1].body);
+  assert.equal(CurioModel.mergeLibraries(library, backup).skipped, 2);
+});
+
+test('both exports contain only selected cards, and text and images require separate choices', () => {
+  const input = CurioModel.createDemo();
+  Object.assign(input.items[0], {
+    notes: 'Personal thoughts', why: 'Personal motivation', tags: ['Unshared tag'],
+    cover: image, images: [{ name: 'private-filename.png', data: image }]
+  });
+  input.items[1].title = 'Unselected title';
+  input.collections[0].name = 'Hidden collection';
+  const { entries } = share.readBackup(input);
+  for (const notes of [false, true]) for (const images of [false, true]) {
+    const data = share.sharedData(entries, new Set([0]), { ...options, notes, images });
+    for (const output of [share.htmlFile(data, ''), JSON.stringify(share.asCurio(data))]) {
+      assert.doesNotMatch(output, /Unselected title|Hidden collection|private-filename|Unshared tag/);
+      assert.equal(output.includes('Personal thoughts'), notes);
+      assert.equal(output.includes('Personal motivation'), notes);
+      assert.equal(output.includes(image), images);
+    }
+  }
+  entries[0].showText = false;
+  const redacted = share.sharedData(entries, new Set([0]), { ...options, notes: true });
+  assert.doesNotMatch(JSON.stringify(share.asCurio(redacted)), /Personal thoughts|Personal motivation/);
+});
+
+test('the reader escapes markup, keeps web references clickable and omits editor controls', () => {
+  const input = CurioModel.createDemo();
+  input.items[0].title = '<script>alert(1)</script>';
+  input.items[0].notes = '<img src=x onerror=alert(1)> https://example.org/path?a=1&b=2';
+  const { entries } = share.readBackup(input);
+  const page = share.htmlFile(share.sharedData(entries, new Set([0]), { ...options, notes: true }), '');
+  assert.doesNotMatch(page, /<script|<img src=x|data-edit=/);
+  assert.ok(page.includes('&lt;script&gt;'));
+  assert.ok(page.includes('href="https://example.org/path?a=1&amp;b=2"'));
+});
+
+test('browser and plain text drops retain query and fragment and reject unsafe URLs', () => {
+  const url = 'https://example.org/watch?q=art#t=9';
+  assert.equal(share.droppedUrl({ getData: k => k === 'text/uri-list' ? '# link\r\n' + url : '' }), url);
+  assert.equal(share.droppedUrl({ getData: k => k === 'text/plain' ? url : '' }), url);
+  for (const raw of ['javascript:alert(1)', 'file:///secret', 'https://user:pw@example.com/', 'https://badhost']) {
+    assert.equal(share.safeLink(raw), '');
+  }
+});
+
+// In-app sharing uses the same private-by-default policy.
+require('../dist/share-art.js');
+require('../dist/share.js');
+const { exportShare } = globalThis.CurioShare;
+const M = globalThis.CurioModel;
+const card = {
+  ...M.createDemo().items[0], id: 'private-id', collectionId: 'private-source', title: 'A good find',
+  why: 'private-why', notes: 'private-notes', tags: ['private-tag'], description: 'private-description',
+  images: [{id: 'private-clip-id', name: 'private-name.png', data: image}], favorite: true,
+  cover: 'https://private.example/track', internal: 'private-data', createdAt: 1700045678999,
+  url: 'https://example.org/article?one=1&two=2#section'
+};
+
+test('default sharing strips private text, images, source IDs, flags, timestamps and other cards', () => {
+  const library = M.createDemo();
+  library.items[0] = card;
+  const original = structuredClone(library);
+  for (const format of ['json', 'html']) {
+    const shared = exportShare(format, library.items.slice(0, 1), {title: 'Weekend reading'});
+    assert.match(shared, /A good find/);
+    assert.match(shared, /Weekend reading/);
+    assert.doesNotMatch(shared, /private|1700045678999|iVBORw0|hve-core|agents|favorite|demo/i);
+    assert.ok(shared.includes(format === 'html' ? card.url.replace('&', '&amp;') : card.url));
+  }
+  assert.deepEqual(library, original);
+});
+
+test('each optional field has its own opt-in in both formats', () => {
+  const options = {why: card.why, notes: card.notes, tags: card.tags[0], images: image};
+  for (const name of Object.keys(options)) {
+    for (const format of ['json', 'html']) {
+      const shared = exportShare(format, [card], {[name]: true});
+      for (const [key, value] of Object.entries(options)) assert.equal(shared.includes(value), name === key);
+      assert.doesNotMatch(shared, /private-name|private-clip|private\.example|private-description/);
+    }
+  }
+});
+
+test('shared JSON imports as one collection in desktop Curio, with embedded images and fresh IDs', () => {
+  const options = {title: 'Films', tags: true, why: true, notes: true, images: true};
+  const rows = [{...card, cover: image}, M.createDemo().items[2]];
+  const library = validateLibrary(JSON.parse(exportShare('json', rows, options)));
+  const {library: merged, added} = M.mergeLibraries({version: 1, items: [], collections: []}, library);
+  assert.equal(added, 2);
+  assert.equal(merged.collections.length, 1);
+  assert.equal(merged.collections[0].name, 'Films');
+  assert.ok(merged.items.every(i => i.collectionId === merged.collections[0].id && !i.favorite && !i.demo));
+  const item = merged.items[0];
+  assert.notEqual(item.id, card.id);
+  assert.equal(item.images[0].data, image);
+  assert.equal(item.images[0].name, 'Clipping-1.png');
+  assert.equal(item.cover, image);
+  assert.equal(item.notes, card.notes);
+  assert.equal(item.why, card.why);
+  assert.deepEqual(item.tags, card.tags);
+  assert.equal(M.mergeLibraries(merged, library).skipped, 2);
+});
+
+test('standalone page escapes all text, blocks scripts and never embeds remote or executable images', () => {
+  const malicious = '</title><script>alert(1)</script><img src="https://tracker.example/">';
+  const item = {...card, title: malicious, tags: [malicious], notes: malicious, why: malicious,
+    images: [{data: 'data:image/svg+xml;base64,abcd'}, {data: image + '" onerror="alert(1)'}]};
+  const page = exportShare('html', [item], {title: malicious, notes: true, images: true, why: true, tags: true});
+  assert.match(page, /default-src 'none'; img-src data:/);
+  assert.match(page, /&lt;script&gt;/);
+  assert.match(page, /&quot;/);
+  assert.match(page, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(page, /<script|<img|onerror|<iframe|<link|<base|url\((?!#curio-share-art-)/i);
+});
+
+test('invalid links, unexpected formats and empty selections fail closed', () => {
+  for (const format of ['json', 'html']) {
+    assert.throws(() => exportShare(format, []));
+    for (const url of ['javascript:alert(1)', 'file:///a', 'https://user:password@example.org', '', 'https://example.org/' + 'a'.repeat(16000)]) {
+      assert.throws(() => exportShare(format, [{...card, url}]));
+    }
+  }
+  assert.throws(() => exportShare('exe', [card]));
+});
+
+test('reader links additional web references only when the sender includes the note', () => {
+  const notes = 'See https://refs.example.org/a?x=1&y=2.\nhttps://user:secret@example.org/';
+  const item = {...card, notes};
+  assert.doesNotMatch(exportShare('html', [item]), /refs\.example|secret/);
+  const page = exportShare('html', [item], {notes: true});
+  assert.ok(page.includes('href="https://refs.example.org/a?x=1&amp;y=2"'));
+  assert.doesNotMatch(page, /href="https:\/\/user/);
+  assert.equal(JSON.parse(exportShare('json', [item], {notes: true})).items[0].notes, notes);
+});
+
+test('HTML exports a clickable, offline cover for every chosen card and reuses illustrations', () => {
+  const cards = M.createDemo().items;
+  const rows = [cards[0], cards[3], {...cards[0], url:'https://example.org/other'}, card];
+  const html = exportShare('html', rows, {title:'Watch and play'});
+  assert.equal((html.match(/class="card-visual"/g) || []).length, 4);
+  assert.equal((html.match(/id="curio-share-art-film"/g) || []).length, 1);
+  assert.equal((html.match(/href="#curio-share-art-film"/g) || []).length, 3);
+  assert.equal((html.match(/href="#curio-share-art-music"/g) || []).length, 1);
+  assert.doesNotMatch(html, /assets\/|<script|https:\/\/private|private-tag|<img/);
+  for (const article of html.split('<article>').slice(1)) {
+    assert.match(article, /^\s*<a href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer">\s*<span class="card-visual">/);
+  }
+});
+
+test('only processed thumbnails for selected cards go to HTML and can be turned off independently', () => {
+  const other = M.createDemo().items[1];
+  const hidden = 'data:image/png;base64,aGlkZGVu';
+  const previews = new Map([[card, image], [other, hidden]]);
+  const html = exportShare('html', [card], {previews, covers:true});
+  assert.ok(html.includes(image));
+  assert.ok(!html.includes(hidden));
+  assert.doesNotMatch(html, /private|<use |<script|https:\/\/private/);
+  const text = exportShare('html', [card], {previews, covers:false, notes:true});
+  assert.doesNotMatch(text, /<img|class="card-visual"|<use /);
+  assert.match(text, /private-notes/);
+  assert.doesNotMatch(exportShare('json', [card], {previews, covers:true}), /base64|private/);
+  for (const bad of ['https://example.org/tracker', 'data:image/svg+xml;base64,XQ==', image+'" onerror="alert(1)']) {
+    const page = exportShare('html', [card], {previews:new Map([[card, bad]])});
+    assert.match(page, /<use href="#curio-share-art-/);
+    assert.doesNotMatch(page, /<img|tracker|onerror/);
+  }
+});
+
+test('a large selection keeps all previews beyond the first dialog page', () => {
+  const cards = Array.from({length:35}, (_, i) => ({...card, url:'https://example.org/' + i}));
+  const html = exportShare('html', cards, {previews:new Map([[cards.at(-1), image]])});
+  assert.equal((html.match(/<article>/g) || []).length, 35);
+  assert.equal((html.match(/class="card-visual"/g) || []).length, 35);
+  assert.ok(html.split('<article>').at(-1).includes(image));
+});

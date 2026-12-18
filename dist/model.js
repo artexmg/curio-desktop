@@ -1,0 +1,57 @@
+(function(root){
+'use strict';
+const TYPES=['article','video','recipe','repository','report','image','other'];
+const uid=()=>globalThis.crypto?.randomUUID?.()||'c-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+function safeUrl(raw){
+  let s=String(raw||'').trim(); if(!s) return '';
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(s)) s='https://'+s;
+  try{const u=new URL(s); if(!['http:','https:'].includes(u.protocol)||u.username||u.password||!u.hostname.includes('.')&&u.hostname!=='localhost')return '';return u.href;}catch{return '';}
+}
+function domain(url){try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}}
+function inferType(url){const d=domain(url);if(/(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/.test(d))return 'video';if(/(^|\.)(github\.com|gitlab\.com)$/.test(d))return 'repository';if(/\.pdf(?:[?#]|$)/i.test(url))return 'report';if(/\.((png)|(jpe?g)|(webp)|(gif))(?:[?#]|$)/i.test(url))return 'image';if(/recipe|cooking|food|allrecipes|seriouseats/i.test(url))return 'recipe';return 'article';}
+function youtubeId(url){try{const u=new URL(url);if(u.hostname==='youtu.be')return /^[\w-]{11}$/.test(u.pathname.slice(1))?u.pathname.slice(1):'';if(!/(^|\.)youtube\.com$/.test(u.hostname))return '';const id=u.searchParams.get('v')||u.pathname.split('/').filter(Boolean)[1];return /^[\w-]{11}$/.test(id||'')?id:'';}catch{return '';}}
+function defaultTitle(url){try{const u=new URL(url);const last=u.pathname.split('/').filter(Boolean).pop();return last?decodeURIComponent(last).replace(/[-_]/g,' ').replace(/\.[a-z]{2,5}$/i,''):domain(url);}catch{return 'Untitled save';}}
+function tags(raw){return [...new Set((Array.isArray(raw)?raw:String(raw||'').split(',')).map(x=>String(x).trim().replace(/^#/, '').slice(0,50)).filter(Boolean))].slice(0,30);}
+function validImage(v){return typeof v==='string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);}
+function validCover(v){return validImage(v)||typeof v==='string'&&(/^assets\/[a-z-]+\.svg$/.test(v)||/^https:\/\//.test(v)&&!!safeUrl(v));}
+function normalizeLibrary(input){
+ if(!input||input.version!==1||!Array.isArray(input.items)||!Array.isArray(input.collections))throw Error('This is not a Curio backup (version 1).');
+ if(input.items.length>20000||input.collections.length>500)throw Error('This backup exceeds the supported library size.');
+ const collectionIds=new Set();
+ const collections=input.collections.map(c=>{if(!c||typeof c.id!=='string'||!c.id||c.id.length>150||collectionIds.has(c.id)||typeof c.name!=='string'||!c.name.trim())throw Error('The backup contains an invalid collection.');collectionIds.add(c.id);return{id:c.id.slice(0,150),name:c.name.trim().slice(0,80),color:/^#[a-f\d]{6}$/i.test(c.color)?c.color:'#d17751'};});
+ const itemIds=new Set();
+ const items=input.items.map(i=>{if(!i||typeof i.id!=='string'||!i.id||i.id.length>150||itemIds.has(i.id)||!safeUrl(i.url))throw Error('The backup contains an invalid saved link.');itemIds.add(i.id);return{id:i.id.slice(0,150),url:safeUrl(i.url),title:String(i.title||defaultTitle(i.url)).slice(0,500),description:String(i.description||'').slice(0,10000),why:String(i.why||'').slice(0,10000),notes:String(i.notes||'').slice(0,100000),type:TYPES.includes(i.type)?i.type:inferType(i.url),collectionId:collectionIds.has(i.collectionId)?i.collectionId:'',tags:tags(i.tags),cover:validCover(i.cover)?i.cover:'',images:(Array.isArray(i.images)?i.images:[]).filter(x=>x&&validImage(x.data)).slice(0,30).map(x=>({id:String(x.id||uid()),name:String(x.name||'Image clipping').slice(0,200),data:x.data})),favorite:!!i.favorite,archived:!!i.archived,demo:!!i.demo,createdAt:Number.isFinite(i.createdAt)?i.createdAt:Date.now(),updatedAt:Number.isFinite(i.updatedAt)?i.updatedAt:Date.now()};});
+ return {version:1,collections,items,settings:{demoDismissed:!!input.settings?.demoDismissed}};
+}
+function mergeLibraries(current,incoming){
+ const other=normalizeLibrary(incoming),result=structuredClone(current),cm=new Map();
+ for(const c of other.collections){let existing=result.collections.find(e=>e.name.toLowerCase()===c.name.toLowerCase());if(!existing){existing={...c,id:uid()};result.collections.push(existing);}cm.set(c.id,existing.id);}
+ const urls=new Set(result.items.map(i=>i.url));let added=0,skipped=0;
+ for(const i of other.items){if(urls.has(i.url)){skipped++;continue;}result.items.push({...i,id:uid(),collectionId:cm.get(i.collectionId)||'',demo:false});urls.add(i.url);added++;}
+ return {library:result,added,skipped};
+}
+function filterItems(items,{view='all',collection='',type='all',query='',sort='newest',tag=''}={}){
+ let out=items.filter(i=>view==='archive'?i.archived:!i.archived);
+ if(view==='favorites')out=out.filter(i=>i.favorite);
+ if(view==='collection')out=out.filter(i=>i.collectionId===collection);
+ if(type!=='all')out=out.filter(i=>i.type===type);
+ if(tag)out=out.filter(i=>i.tags.includes(tag));
+ const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ if(terms.length)out=out.filter(i=>{const hay=[i.title,i.url,i.description,i.why,i.notes,...i.tags].join(' ').toLowerCase();return terms.every(t=>hay.includes(t));});
+ return out.sort(sort==='title'?(a,b)=>a.title.localeCompare(b.title):sort==='oldest'?(a,b)=>a.createdAt-b.createdAt:(a,b)=>b.createdAt-a.createdAt);
+}
+function createDemo(){
+ const now=Date.now();
+ const collections=[{id:'film',name:'Film & visual storytelling',color:'#d17a54'},{id:'ai',name:'AI & code',color:'#748b7c'},{id:'music',name:'Guitar & music',color:'#b49759'},{id:'food',name:'At the table',color:'#879362'},{id:'ideas',name:'Ideas & research',color:'#8b82a6'}];
+ const rows=[
+ ['cinema','The art of cinematic color','https://www.blackmagicdesign.com/products/davinciresolve/training','video','film','film','A reference for the look and mood of my next short film.',['Color','To watch'],true,'Explore the official Resolve training. Save a screenshot of a palette I want to try.'],
+ ['agents','A new way to build with agents','https://github.com/microsoft/hve-core','repository','ai','code','Explore this framework for a future AI experiment.',['Agents','To explore'],true,'Look at the architecture, examples, and setup requirements before trying it.'],
+ ['supper','Something delicious for later','https://www.seriouseats.com/recipes','recipe','food','recipe','Find a simple seasonal recipe for a relaxed weekend dinner.',['Weekend','To try'],false,'Add the recipe link, ingredients, and a photo of the finished dish here.'],
+ ['guitar','Small practice. Beautiful progress.','https://www.thisisclassicalguitar.com/lessons/','article','music','music','Keep useful classical guitar lessons close to my practice notes.',['Technique','Practice'],false,'Focus on a relaxed right hand. Note the lesson timestamp that explains it best.'],
+ ['research','Keep the ideas worth returning to','https://arxiv.org/list/cs.AI/recent','report','ideas','research','A place to collect papers and the questions they spark.',['Reading','AI'],true,'For a specific paper, save its own URL and write a brief takeaway.'],
+ ['design','Objects, details & inspiration','https://www.blender.org/features/','article','film','design','Visual references and tools for the next thing I want to make.',['3D','Inspiration'],false,'Clip a detail that makes this useful: shape, material, lighting, or composition.']
+ ];
+ return {version:1,collections,items:rows.map((r,n)=>({id:r[0],title:r[1],url:r[2],type:r[3],collectionId:r[4],cover:'assets/'+r[5]+'.svg',why:r[6],tags:r[7],favorite:r[8],notes:r[9],description:'',images:[],demo:true,archived:false,createdAt:now-n*86400000,updatedAt:now-n*86400000})),settings:{demoDismissed:false}};
+}
+root.CurioModel={TYPES,uid,safeUrl,domain,inferType,youtubeId,defaultTitle,tags,validImage,validCover,normalizeLibrary,mergeLibraries,filterItems,createDemo};
+})(globalThis);

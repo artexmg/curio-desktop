@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" fill="none">
+<rect width="900" height="540" fill="#DED9CD"/><path d="M0 389 900 297v243H0Z" fill="#CCC8BC"/>
+<g transform="translate(437 264) rotate(-8)"><rect x="-258" y="-193" width="510" height="399" rx="5" fill="#9A9A88" opacity=".2"/><rect x="-271" y="-206" width="510" height="399" rx="5" fill="#F7F2E7"/><rect x="-235" y="-171" width="114" height="8" rx="4" fill="#BE7854"/><rect x="-235" y="-143" width="290" height="17" rx="4" fill="#354D4D"/><rect x="-235" y="-113" width="194" height="9" rx="4" fill="#C1C4B4"/>
+<g stroke="#D8D7C9" stroke-width="1.5"><path d="M-235-37h425M-235 13h425M-235 63h425M-235 113h425"/></g>
+<g fill="#A7B59D"><rect x="-220" y="63" width="38" height="50" rx="2"/><rect x="-152" y="33" width="38" height="80" rx="2"/><rect x="-84" y="47" width="38" height="66" rx="2"/><rect x="-16" y="-5" width="38" height="118" rx="2"/><rect x="52" y="-30" width="38" height="143" rx="2"/><rect x="120" y="-65" width="38" height="178" rx="2"/></g>
+<path d="m-201 40 68-33 68 8L3-36l68-19 68-40" stroke="#B86B48" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#B86B48" stroke="#F7F2E7" stroke-width="3"><circle cx="-201" cy="40" r="6"/><circle cx="-133" cy="7" r="6"/><circle cx="-65" cy="15" r="6"/><circle cx="3" cy="-36" r="6"/><circle cx="71" cy="-55" r="6"/><circle cx="139" cy="-95" r="6"/></g>
+<rect x="-235" y="145" width="85" height="6" rx="3" fill="#C2C5B6"/><rect x="-137" y="145" width="72" height="6" rx="3" fill="#C2C5B6"/><rect x="-52" y="145" width="82" height="6" rx="3" fill="#C2C5B6"/></g>
+<g transform="translate(715 362) rotate(15)"><rect x="-105" y="-104" width="210" height="210" rx="5" fill="#BA714F"/><circle r="64" stroke="#ECC1A1" stroke-width="26"/><path d="M0-64a64 64 0 0 1 56.5 94" stroke="#F7E5C8" stroke-width="26"/><path d="M-64 0a64 64 0 0 1 64-64" stroke="#536C5D" stroke-width="26"/></g>
+<g transform="translate(110 341) rotate(19)"><rect x="-7" y="-118" width="14" height="229" rx="4" fill="#3C5552"/><path d="m-7 111 7 24 7-24Z" fill="#B18E61"/><path d="m-2 128 2 7 2-7Z" fill="#324B49"/><rect x="-7" y="-118" width="14" height="20" rx="3" fill="#C9AB7A"/></g>
+</svg>

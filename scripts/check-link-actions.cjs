@@ -1,0 +1,259 @@
+'use strict';
+// Launch the actual app on a disposable Electron profile. Record the URL at
+// the OS handoff so tests never launch the runner's default browser.
+const {app, BrowserWindow, dialog, shell} = require('electron');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {validateSnapshot, materialize} = require('../desktop/sync-merge.cjs');
+const {validateLibrary} = require('../desktop/library.cjs');
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-links-'));
+const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-cloud-'));
+app.setPath('userData', profile);
+const opened = [];
+shell.openExternal = async url => { opened.push(url); };
+// Keep the real IPC, thumbnail generation and export paths. Stub the network
+// before main.cjs imports it, and never open a native picker during the test.
+const previewRequests = [];
+const cover = fs.readFileSync(path.join(__dirname, '../dist/assets/icon.png')).toString('base64');
+require('../desktop/metadata.cjs').getSharePreview = async url => {
+  previewRequests.push(url);
+  return url.startsWith('https://example.org/curio-demo') ? 'data:image/png;base64,' + cover : '';
+};
+const shared = format => path.join(profile, 'Shared.' + format);
+dialog.showSaveDialog = async (_win, options) => {
+  const format = options.filters[0].extensions[0];
+  assert.ok(['html', 'json'].includes(format));
+  return {canceled: false, filePath: shared(format)};
+};
+dialog.showOpenDialog = async (_win, options) => {
+  assert.ok(options.properties.includes('openDirectory'));
+  return {canceled: false, filePaths: [cloud]};
+};
+let confirmations = 0;
+dialog.showMessageBox = async (_win, options) => {
+  assert.match([options.title, options.message, options.detail].join(' '), /sync/i);
+  confirmations++;
+  return {response: 0};
+};
+
+// Run in both the share dialog and the separately reopened file. Measuring
+// the SVG geometry catches missing sprite targets even if the frame has size.
+async function readVisuals(container) {
+  const cards = Array.from(container.querySelectorAll('article'));
+  return Promise.all(cards.map(async card => {
+    const link = card.querySelector('a[href]');
+    const visual = card.querySelector('.card-visual img, .card-visual svg');
+    if (!link || !visual) throw Error('Missing card destination or visual');
+    const box = visual.getBoundingClientRect();
+    if (!(box.width > 0 && box.height > 0)) throw Error('Invisible card visual');
+    if (visual instanceof HTMLImageElement) {
+      visual.loading = 'eager';
+      await visual.decode();
+      if (!visual.src.startsWith('data:image/') || !visual.naturalWidth) throw Error('Missing embedded cover');
+      return {url:link.href, kind:'thumbnail', width:visual.naturalWidth, height:visual.naturalHeight};
+    }
+    const drawing = visual.getBBox();
+    if (!(drawing.width > 0 && drawing.height > 0)) throw Error('Empty illustration');
+    return {url:link.href, kind:'illustration', target:visual.querySelector('use')?.getAttribute('href')};
+  }));
+}
+
+async function verifySavedPage(url, expected) {
+  const reader = new BrowserWindow({
+    show:false, width:1200, height:900,
+    webPreferences:{partition:'curio-reader-test', sandbox:true, contextIsolation:true, nodeIntegration:false}
+  });
+  const contacted = [];
+  const destinations = [];
+  const web = reader.webContents;
+  web.session.enableNetworkEmulation({offline:true});
+  web.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']}, (details, done) => {
+    contacted.push(details.url);
+    done({cancel:true});
+  });
+  web.setWindowOpenHandler(({url}) => { destinations.push(url); return {action:'deny'}; });
+  try {
+    await reader.loadFile(shared('html'));
+    const actual = await web.executeJavaScript('(' + readVisuals.toString() + ')(document)');
+    assert.deepEqual(actual, expected, 'Offline HTML and the preview should show the same cards');
+    assert.equal(actual.filter(card => card.kind === 'illustration').length, 2);
+    assert.equal(actual.find(card => card.url === url)?.kind, 'thumbnail');
+    await web.executeJavaScript("document.querySelector('article .card-visual img').click()", true);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.deepEqual(destinations, [url], 'Clicking the preview should open the original page');
+    assert.deepEqual(contacted, [], 'The reader must be independent of network requests');
+  } finally { reader.destroy(); }
+}
+
+async function exerciseLibrary(visuals) {
+  const el = selector => document.querySelector(selector);
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const pause = () => new Promise(resolve => setTimeout(resolve, 50));
+  const until = async (ready, message) => {
+    for (let i = 0; i < 100; i++) {
+      if (ready()) return;
+      await pause();
+    }
+    throw Error(message);
+  };
+  const drop = async (target, entries, file) => {
+    const dt = new DataTransfer();
+    for (const [type, value] of Object.entries(entries)) dt.setData(type, value);
+    if (file) dt.items.add(file);
+    for (const type of ['dragover', 'drop']) {
+      const allowed = target.dispatchEvent(new DragEvent(type, {dataTransfer: dt, bubbles: true, cancelable: true}));
+      check(!allowed, 'Default navigation was not suppressed on ' + type);
+    }
+    await pause();
+  };
+  const url = 'https://example.org/curio-demo?item=1&view=2#section';
+  const notes = () => el('#editor [name="notes"]');
+  const editor = el('#editor');
+  await until(() => el('[data-item]'), 'Library failed to load');
+  el('.device-button').click();
+  el('[data-update="show"]').click();
+  await until(() => el('.updates-panel a')?.href === 'https://github.com/artexmg/curio-desktop/releases/latest',
+    'Public release link is missing');
+  check(!el('.updates-panel input, .updates-panel [data-update="token"]'), 'Unexpected credential setup');
+  check(el('.updates-panel').textContent.includes(window.curioDesktop.version), 'Wrong installed version in settings');
+  const updater = await window.curioDesktop.updates('state');
+  check(updater.status === 'unsupported' && !updater.enabled, 'Source builds must never install updates');
+  el('[data-update="back"]').click();
+  el('#small-dialog [data-small="close"]').click();
+  await drop(el('#app'), {'text/uri-list': 'javascript:alert(1)'});
+  check(!editor.open, 'Unsafe URL opened the editor');
+  const group = el('[data-collection="film"]');
+  const collectionId = group.dataset.collection;
+  group.click();
+  const count = selector => document.querySelectorAll(selector).length;
+  const closeShare = async () => {
+    el('#share-close').click();
+    await until(() => !el('#share-dialog'), 'Share dialog did not close');
+  };
+  const saveShare = async format => {
+    check(el('#share-dialog[open]'), 'Share dialog did not open');
+    check(!el('#share-dialog fieldset input:checked'), 'Private fields must be opt-in');
+    check(!el('#share-preview').textContent.includes('My original notes'), 'Preview exposed private notes');
+    el('#share-dialog [data-format="' + format + '"]').click();
+    await until(() => !el('#share-dialog').inert, 'Share export did not finish');
+    await closeShare();
+  };
+  check(!el('[data-topic="Technique"]'), 'Tag filters must stay within the collection');
+  el('[data-topic="Color"]').click();
+  check(count('#cards [data-item]') === 1 && el('[data-item="cinema"]'), 'Tag filter did not narrow the collection');
+  el('[data-action="share-collection"]').click();
+  check(count('#share-dialog input[name=card]:checked') === 1, 'Sharing ignored the active filter');
+  await closeShare();
+  el('[data-topic=""]').click();
+  check(count('#cards [data-item]') === 2, 'Clearing the tag did not restore the collection');
+  await drop(el('#cards'), {'text/uri-list': url, 'text/plain': url,
+    'text/html': '<a href="https://example.org/curio-demo?item=1&amp;view=2#section">A test link</a>'});
+  check(editor.open && el('#item-url').value === url, 'Dropped link missing from draft');
+  check(el('#item-title').value === 'A test link', 'Dropped link lost its label');
+  check(el('#editor [name="collectionId"]').value === collectionId, 'Current collection was lost');
+  notes().value = 'My original notes';
+  await drop(notes(), {'text/plain': 'https://example.com/reference'});
+  check(notes().value === 'My original notes\nhttps://example.com/reference', 'Additional link overwrote notes');
+  check(el('#item-url').value === url, 'Additional link replaced the destination');
+  el('#submit-save').click();
+  await until(() => !editor.open, 'Could not save link');
+  const card = () => el('a.card-link[href="' + url + '"]')?.closest('[data-item]');
+  check(card(), 'Saved card missing');
+  el('[data-action="share-collection"]').click();
+  check(count('#share-dialog input[name=card]:checked') === 3, 'Wrong cards in the collection share');
+  await until(() => count('#share-preview article .card-visual') === 3 && el('#share-fetch:enabled'),
+    'Cards need offline previews before fetching');
+  el('#share-fetch').click();
+  await until(() => {
+    const img = el('#share-preview article .card-visual img');
+    return img?.complete && img.naturalWidth && el('#share-dialog [data-format=html]:enabled');
+  }, 'The website thumbnail did not load');
+  const previews = await visuals(el('#share-preview'));
+  check(previews.length === 3, 'Expected three preview cards');
+  await saveShare('html');
+  card().querySelector('button[data-share-item]').click();
+  check(count('#share-dialog input[name=card]:checked') === 1, 'Single-card share included other cards');
+  await saveShare('json');
+
+  const showSync = () => el('.sidebar [data-sync="show"]').click();
+  const syncButton = name => el('#small-dialog .sync-panel [data-sync="' + name + '"]:enabled');
+  const closeSync = () => el('#small-dialog [data-small="close"]').click();
+  showSync();
+  await until(() => syncButton('connect'), 'Sync must be opt-in');
+  syncButton('connect').click();
+  await until(() => syncButton('check') && syncButton('disconnect'), 'Could not connect a private sync folder');
+  closeSync();
+  card().querySelector('.favorite-button').click();
+  await until(() => card()?.querySelector('[aria-pressed="true"]'), 'Favorite control failed');
+  showSync();
+  await until(() => syncButton('check'), 'Sync now unavailable after editing a card');
+  syncButton('check').click();
+  await until(() => syncButton('disconnect') && syncButton('check'), 'Sync did not finish');
+  syncButton('disconnect').click();
+  await until(() => syncButton('connect'), 'Sync did not disconnect');
+  closeSync();
+  card().querySelector('[data-edit-item]').click();
+  check(editor.open && notes().value.includes('My original notes'), 'Edit control failed');
+  el('#editor [data-editor="close"]').click();
+  card().querySelector('.card-cover').click();
+  check(!editor.open, 'Card click opened the editor');
+  await pause();
+  el('[data-layout="list"]').click();
+  card().querySelector('a.card-link').click();
+  check(!editor.open, 'Title click opened the editor');
+  await drop(el('#cards'), {'text/plain': url});
+  check(editor.open && notes().value.includes('My original notes'), 'Duplicate should find existing note');
+  el('#editor [data-editor="close"]').click();
+  el('.add-save').click();
+  await drop(el('#item-url'), {'text/html': '<a href="https://example.org/hello">Hello</a>'});
+  check(el('#item-url').value === 'https://example.org/hello', 'HTML-only drop failed');
+  const shortcut = new File(['[InternetShortcut]\r\nURL=https://example.org/shortcut#ok'], 'Example.url');
+  await drop(editor, {}, shortcut);
+  check(notes().value === 'https://example.org/shortcut#ok', 'Shortcut failed');
+  return {url, previews};
+}
+
+const timer = setTimeout(() => { console.error('Link interaction check timed out'); app.exit(1); }, 45000);
+app.once('browser-window-created', (_event, win) => {
+  win.webContents.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},
+    (_details, done) => done({cancel:true}));
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      const {url, previews} = await win.webContents.executeJavaScript(
+        '(' + exerciseLibrary.toString() + ')(' + readVisuals.toString() + ')', true);
+      assert.deepEqual(opened, [url, url]);
+      const data = JSON.parse(fs.readFileSync(path.join(profile, 'curio-library.json'), 'utf8'));
+      assert.equal(data.items.filter(item => item.url === url).length, 1);
+      assert.ok(data.items.find(item => item.url === url).favorite);
+      const page = fs.readFileSync(shared('html'), 'utf8');
+      assert.match(page, /<!doctype html>/i);
+      assert.equal((page.match(/<article>/g) || []).length, 3);
+      assert.ok(page.includes(url.replace('&', '&amp;')));
+      assert.doesNotMatch(page, /<script|My original notes|example\.com\/reference|Explore the official Resolve|github\.com\/microsoft/i);
+      assert.ok(previewRequests.includes(url), 'The selected link did not reach the preview service');
+      await verifySavedPage(url, previews);
+      console.log('Reopened the saved HTML offline and checked the thumbnail, illustrations and original link.');
+      const packet = validateLibrary(JSON.parse(fs.readFileSync(shared('json'), 'utf8')));
+      assert.deepEqual(packet.items.map(item => item.url), [url]);
+      assert.equal(packet.items[0].notes, '');
+      assert.equal(packet.collections.length, 1);
+      assert.ok(confirmations > 0, 'Sync requires confirmation');
+      const folder = path.join(cloud, 'Curio Sync');
+      const snapshots = fs.readdirSync(folder).filter(name => /^device-[a-f0-9-]+\.json$/.test(name));
+      assert.equal(snapshots.length, 1, 'Expected one copy in the folder after disconnect');
+      const synced = materialize(validateSnapshot(JSON.parse(fs.readFileSync(path.join(folder, snapshots[0]), 'utf8'))));
+      assert.ok(synced.items.find(item => item.url === url)?.favorite, 'Sync missed a new favorite');
+      fs.rmSync(cloud, {recursive: true, force: true});
+      console.log('Electron passed collection filtering, private HTML/JSON sharing, folder sync and disconnect.');
+      console.log('Electron passed URL drops, save, edit, favorites and two external browser handoffs.');
+      clearTimeout(timer);
+      app.exit(0);
+    } catch (error) {
+      console.error(error);
+      app.exit(1);
+    }
+  });
+});
+require('../desktop/main.cjs');
