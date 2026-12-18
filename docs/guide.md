@@ -32,7 +32,24 @@ The [Chrome and Edge clipper](../extension-preview/README.md) also opens desktop
 
 Click a card to open the original in your default browser. Use **Edit** to read or change your notes. Star a card for **Favorites**, choose **Rediscover** for a random active save, or move a card to **Archive** to hide it from regular views.
 
-Search matches words across titles, links, descriptions, tags, reasons and notes. Tag counts inside a collection reflect the active search and type. Up to six tags appear above the cards. Use the menu for more, or **All tags** to clear the tag filter. Search and type filters stay active.
+Use the four buttons next to the sort menu to change views. Curio remembers your choice on this device. Your search, sort order and filters stay in place.
+
+| View | Best for |
+| --- | --- |
+| Large cards | Recognizing a cover and reading why you saved it |
+| Small thumbnails | Seeing more covers, titles and tags at once |
+| Detailed list | Comparing cards with a picture beside each description |
+| Text only | Scanning titles, websites, types and tags without loading cover images |
+
+Search matches words across titles, links, descriptions, tags, reasons and notes. Tag counts inside a collection reflect the active search and type. You’ll see up to twelve tag filters in **Small thumbnails** and **Text only**, and six in the other views. Use the menu for more, or **All tags** to clear the tag filter. Select a **+** count on a card to expand its remaining tags.
+
+## Make the types your own
+
+Choose **Types** beside the filters or **Manage types** when editing a card. Curio starts with seven types. Choose **Add type**, enter a name like *Podcast*, and select **Save types**. You can have up to eight types. Choose one in the card editor to override the automatic suggestion. When you save something while a type filter is active, Curio starts the draft with that type.
+
+Renaming a type changes its label everywhere. Removing one moves its cards to the default type, initially called **Link**. You’ll see how many cards will move before you save. You can rename the default but it must stay in the list. **Cancel** leaves all types and cards unchanged.
+
+**If you sync, update every connected computer to 0.1.8 or later before changing types.** Older versions cannot read customized type lists. Edit the list on one computer at a time and let it sync. If two devices edit the list offline, one complete list wins. Saves with a missing type use the default.
 
 | Shortcut | Action |
 | --- | --- |
@@ -44,6 +61,8 @@ Search matches words across titles, links, descriptions, tags, reasons and notes
 ## Share a copy
 
 Choose **Share** on one card, **Share collection** in a collection, or **Share results** after filtering. Review the checked cards, give the copy a title and inspect the reader preview.
+
+For an HTML page, enter a name or nickname under **Curated by**. Add a **Personal message** such as *For your curiosity.* Both appear just below the title in the preview. Curio remembers the last name you used for an HTML export on this device. Clear the name and save an HTML page to forget it. Messages start blank each time. Neither field goes into a Curio JSON file.
 
 **Card titles and full URLs always go with the file.** Check for private addresses and access codes. Reasons, notes, tags and image clippings are opt-in.
 

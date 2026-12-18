@@ -32,7 +32,7 @@ npm run check
 npm run test:desktop
 ```
 
-The Electron test requires a graphical desktop. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises link drops, editing, favorites, private exports, tag filtering, folder sync and disconnect.
+The Electron test requires a graphical desktop. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises all four views, type creation, link drops, editing, favorites, HTML attribution, JSON privacy, tag filtering, folder sync and disconnect.
 
 ### Regenerate the walkthrough
 
@@ -42,11 +42,13 @@ After changing the bundled illustrations in `dist/assets/`, run `node scripts/bu
 npx electron scripts/readme-screens.cjs
 ```
 
-The [capture script](../scripts/readme-screens.cjs) creates a temporary profile using bundled illustrations and fictional notes. It writes the five PNGs in [images](images/) and exports the matching [sample collection](examples/light-after-dusk.json) and [reader page](examples/light-after-dusk.html) through Curio's own sharing code. Review the results before committing them. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
+The [capture script](../scripts/readme-screens.cjs) creates a temporary profile using bundled illustrations and fictional notes. It writes the screenshots in [images](images/) and exports the matching [sample collection](examples/light-after-dusk.json) and [reader page](examples/light-after-dusk.html) through Curio's own sharing code. Review the results before committing them. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
 
 ## Data and capture
 
 A version 1 export contains `collections`, `items` and `settings`. Cards can retain URLs, titles, descriptions, reasons, notes, tags, collection membership, favorite and archive flags, timestamps, covers and embedded clippings. A share file deliberately includes fewer fields. Import validates and merges records. The main process serializes saves, writes a temporary file before replacing the active library, and drains pending local writes on quit.
+
+Customized libraries include an ordered `settings.types` array of up to eight ID and label pairs. Built-in IDs support URL inference. The required `other` ID handles unmatched items. Sync stores an optional type list with a logical counter and device ID for deterministic ties. Clients through 0.1.7 reject this extra field. The selected layout and HTML author are local preferences, independent of library backups and folder sync.
 
 The packaged app registers the following protocol on first launch.
 

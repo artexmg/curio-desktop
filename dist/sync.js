@@ -135,5 +135,5 @@
       else if (!busy) void run(action);
     });
   }
-  window.CurioSync = {start, summary, schedule};
+  window.CurioSync = {start, summary, schedule, enabled:()=>state.enabled};
 })();

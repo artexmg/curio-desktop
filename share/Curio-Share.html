@@ -14,7 +14,7 @@
 <header class="bar"><h1>Share a collection</h1><button class="mobilebtn" id="options" aria-expanded="false">Choose notes</button><div class="buttons"><small id="count"></small><button id="json">Save Curio file</button><button class="solid" id="html">Save HTML page</button></div></header>
 <div class="shell">
 <aside class="panel hiddenmobile" id="panel">
-<h2>Your library</h2><p class="instructions" id="source">Try the sample or open a Curio export. Everything stays in this browser tab.</p>
+<h2>Your library</h2><p class="instructions" id="source">Try the sample or open a Curio export. Your notes stay in this browser tab.</p>
 <div class="cluster"><button id="load">Open backup</button><button id="blank">Start empty</button></div>
 <input type="file" id="files" accept=".json,application/json" hidden>
 <details><summary>Where is my backup?</summary><p>In Curio, open settings and choose “Export my collection.” Open that JSON file here. Only the notes you select will be in your two exports. Your original backup stays untouched.</p></details>
@@ -28,8 +28,9 @@
 <label class="check"><input id="images" type="checkbox"><span>Include saved images and clippings</span></label>
 <p>Titles and full link addresses are always included. Edit a card to remove private details before sharing.</p></div>
 <div class="section"><h2>Make it yours</h2><label>Collection title<input id="title" maxlength="80" value="The first thirty seconds"></label>
-<label>From <span class="muted">(optional)</span><input id="author" maxlength="80" placeholder="Your name"></label>
-<label>Introduction <span class="muted">(HTML only)</span><textarea id="intro" rows="4" maxlength="1400">Three little experiments in light, color and sound. Try them on the same opening shot and see which one changes the story most.</textarea></label></div>
+<label>Curated by <span class="muted">(HTML only)</span><input id="author" maxlength="80" autocomplete="off" placeholder="Name or nickname"></label>
+<p class="smallprint">This browser remembers the last name used for HTML. Clear the name and save an HTML page to forget it.</p>
+<label>Personal message <span class="muted">(HTML only)</span><textarea id="intro" rows="4" maxlength="1400">Three little experiments in light, color and sound. Try them on the same opening shot and see which one changes the story most.</textarea></label></div>
 <p class="smallprint">Drop a link to add a card. Changes last until you close this tab. Save a Curio file to keep your selection.</p>
 </aside>
 <main class="stage"><div class="previewbar"><div><span id="badge" class="sample-flag">Sample</span><span>Reader preview</span></div><button id="show" class="plain">Preview full page</button></div>
@@ -115,7 +116,7 @@ function reader(data,editable=false){
     (i.text?'<p class="writing">'+formatted(i.text)+'</p>':'')+
     (i.photos.length?'<div class="clippings">'+i.photos.map((src,j)=>'<img loading="lazy" src="'+src+'" alt="Clipping '+(j+1)+'">').join('')+'</div>':'')+'</article>';
   }).join('');
-  return '<div class="collection"><div class="mast"><div class="wordmark"><img alt="" src="'+ART.logo+'"><span>curio<b>.</b></span></div><span class="by">'+(data.author?'Shared by '+escapeHtml(data.author):'Shared collection')+'</span></div>'+
+  return '<div class="collection"><div class="mast"><div class="wordmark"><img alt="" src="'+ART.logo+'"><span>curio<b>.</b></span></div><span class="by">'+(data.author?'Curated by '+escapeHtml(data.author):'Shared collection')+'</span></div>'+
   '<div class="hero"><h1>'+escapeHtml(data.name)+'</h1>'+(data.intro?'<p class="intro">'+formatted(data.intro)+'</p>':'')+'</div>'+
   '<div class="shelf '+(count===1?'solo':count===2?'pair':'')+'">'+(cards||'<div class="empty">Choose a note or drop a link here to begin.</div>')+'</div>'+
   '<footer><em>Collected with Curio.</em><span>'+count+(count===1?' note':' notes')+'</span></footer></div>';
@@ -130,6 +131,13 @@ function droppedUrl(dt) {
 
 const $=id=>document.getElementById(id);
 let entries=[], folders=new Map(), chosen=new Set(), sample=false, active=-1, toastTimer, previewUrl=null, sourceName='';
+const authorKey='curio.share.author';
+function lastAuthor(){
+  try{return (localStorage.getItem(authorKey)||'').slice(0,80);}catch{return '';}
+}
+function rememberAuthor(name){
+  try{if(name)localStorage.setItem(authorKey,name);else localStorage.removeItem(authorKey);}catch{}
+}
 const readConfig=()=>({title:$('title').value,author:$('author').value,intro:$('intro').value,notes:$('notes').checked,images:$('images').checked});
 const getShare=()=>sharedData(entries,chosen,readConfig());
 function toast(s){$('status').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('status').textContent='',6000);}
@@ -139,8 +147,9 @@ function resetState(data,example=false){
   for(const [id,name] of folders)$('filter').add(new Option(name,'f'+id));
   if(entries.some(e=>!e.collection))$('filter').add(new Option('Unsorted','f'));
   $('search').value='';$('notes').checked=example;$('notes').indeterminate=false;$('images').checked=false;
-  if(!example){$('title').value='';$('title').placeholder='Shared collection';$('author').value='';$('intro').value='';}
-  $('source').textContent=example?'Try the sample or open a Curio export. Everything stays in this browser tab.':sourceName||'Drop a link here or choose Add link. The original collection stays on your device.';
+  if(!example){$('title').value='';$('title').placeholder='Shared collection';$('intro').value='';}
+  $('author').value=lastAuthor();
+  $('source').textContent=example?'Try the sample or open a Curio export. Your notes stay in this browser tab.':sourceName||'Drop a link here or choose Add link. The original collection stays on your device.';
   $('badge').hidden=!example;showList();render();
 }
 function visible(){
@@ -227,6 +236,7 @@ function exportSelection(format){
       if(new Blob([out]).size>180*1024*1024)throw Error('This selection exceeds Curio’s 180 MB library limit. Choose fewer images or cards.');
       saveBlob(out,'application/json','Curio-'+name+'.json');
     }else saveBlob(htmlFile(data,$('reader').textContent),'text/html;charset=utf-8','Curio-'+name+'.html',format==='preview');
+    if(format==='html')rememberAuthor(data.author);
   }catch(e){toast(e.message);}
 }
 $('json').onclick=()=>exportSelection('json');$('html').onclick=()=>exportSelection('html');$('show').onclick=()=>exportSelection('preview');

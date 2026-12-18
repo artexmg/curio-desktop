@@ -85,6 +85,7 @@
 .type-field .text-button{padding:2px;font-size:11px}
 #item-type{margin-bottom:20px}
 #type-form p{font-size:13px;color:#66725e;line-height:1.5;margin:12px 0 18px}
+#type-form .types-sync{background:#eff2e8;padding:9px 12px;border-radius:7px;font-size:12px;color:#41553c}
 .type-row{display:grid;grid-template-columns:20px minmax(0,1fr) 59px 28px;align-items:center;gap:9px;margin-bottom:7px;color:#6a785e;font-size:11px}
 .type-row>.icon{width:17px;height:17px}
 #type-form .type-name{margin:0;min-width:0;padding:7px 10px;font-size:14px}

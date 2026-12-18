@@ -2,12 +2,15 @@
 'use strict';
 const CurioTypes = (() => {
   function filters() {
+    const types=M.typeList(library);
     const button = (id,label) => `<button class="filter ${current.type===id?'selected':''}" data-type="${esc(id)}" aria-pressed="${current.type===id}">${esc(label)}</button>`;
     return `<div class="type-filters" role="group" aria-label="Filter by type">
       ${button('all','Everything')}
-      ${M.typeList(library).map(({id,label})=>{
+      ${types.map(({id,label})=>{
         const standard = M.DEFAULT_TYPES.some(t=>t.id===id && t.label===label);
-        return button(id, standard ? (id==='repository'?'Repositories':label+'s') : label);
+        const plural=id==='repository'?'Repositories':label+'s';
+        const collision=types.some(t=>t.label.toLowerCase()===plural.toLowerCase());
+        return button(id, standard && !collision ? plural : label);
       }).join('')}
       <button class="manage-types" data-action="manage-types" title="Manage types" aria-label="Manage types">${icon('edit')} Types</button>
     </div>`;
@@ -22,6 +25,7 @@ const CurioTypes = (() => {
     small.innerHTML=`<form class="small-dialog-content" id="type-form">
       <div class="small-title"><h2>Manage types</h2><button class="icon-button" type="button" data-small="close" aria-label="Cancel changes">${icon('close')}</button></div>
       <p>Rename a type across your library or add one of your own. The default catches links without a matching type.</p>
+      ${window.CurioSync?.enabled() ? '<p class="types-sync">Update every synced device to Curio 0.1.8 or later before editing types.</p>' : ''}
       <div id="type-rows"></div>
       <div class="type-add"><button type="button" class="text-button" id="add-type">${icon('plus')} Add type</button><span id="type-count"></span></div>
       <div id="type-warning" role="status"></div><div id="type-error" role="alert"></div>
@@ -30,10 +34,20 @@ const CurioTypes = (() => {
     const form=small.querySelector('#type-form'), rows=form.querySelector('#type-rows');
     const add=form.querySelector('#add-type'), submit=form.querySelector('button[type=submit]');
     const error=form.querySelector('#type-error');
-    const missing=()=>M.typeList(library).filter(t=>!types.some(x=>x.id===t.id));
+    // Only bind brand new rows to a removed built-in. An existing type
+    // always keeps its identity, even if its new label matches a built-in.
+    function proposedTypes(){
+      return types.map(t=>{
+        const original=M.DEFAULT_TYPES.find(x=>x.label.toLowerCase()===t.label.trim().toLowerCase());
+        const isNew=!M.typeList(library).some(x=>x.id===t.id);
+        return original && isNew && !types.some(x=>x.id===original.id) ? {...t,id:original.id} : t;
+      });
+    }
     function update(){
       error.textContent='';
-      const moved=missing().reduce((n,t)=>n+(counts.get(t.id)||0),0);
+      const proposed=proposedTypes();
+      const missing=M.typeList(library).filter(t=>!proposed.some(x=>x.id===t.id));
+      const moved=missing.reduce((n,t)=>n+(counts.get(t.id)||0),0);
       const fallback=types.find(t=>t.id==='other').label.trim() || 'the default type';
       form.querySelector('#type-warning').textContent=moved?
         `Saving will move ${moved} ${moved===1?'card':'cards'} to “${fallback}”. Your notes and tags will stay intact.`:'';
@@ -72,12 +86,11 @@ const CurioTypes = (() => {
       event.preventDefault();
       if(libraryBusy || submit.disabled)return;
       try{
-        // Restore automatic detection if a previously removed built-in is re-added.
-        const proposed=types.map(t=>{
-          const original=M.DEFAULT_TYPES.find(x=>x.label.toLowerCase()===t.label.trim().toLowerCase());
-          return original && t.id.startsWith('custom-') && !types.some(x=>x.id===original.id) ? {...t,id:original.id} : t;
-        });
-        const next=M.withTypes(library,proposed);
+        const next=M.withTypes(library,proposedTypes());
+        if(JSON.stringify(next.settings.types)===JSON.stringify(M.typeList(library))){
+          small.close();
+          return;
+        }
         submit.disabled=true;
         form.inert=true;
         const saved=await commit(next,'Types updated.');
