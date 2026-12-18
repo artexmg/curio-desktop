@@ -1,7 +1,7 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('curioDesktop', Object.freeze({
-  version: '0.1.7',
+  version: process.argv.findLast(arg => arg.startsWith('--curio-version='))?.split('=')[1],
   platform: process.platform,
   getSharePreview: (url, cover) => ipcRenderer.invoke('curio:share-preview', url, cover),
   sync: action => ipcRenderer.invoke('curio:sync', action),

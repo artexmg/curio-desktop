@@ -19,6 +19,7 @@ let updater;
 let syncing = Promise.resolve();
 let shutdown = 'running';
 app.setName('Curio');
+const version = app.isPackaged ? app.getVersion() : require('../package.json').version;
 
 function capture(raw) {
   const value = parseCapture(raw);
@@ -141,7 +142,8 @@ function registerHandlers() {
 }
 function createWindow() {
   mainWindow = new BrowserWindow({ width: 1440, height: 950, minWidth: 760, minHeight: 600, backgroundColor: '#f6f5f0', title: 'Curio', autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true, sandbox: true, webSecurity: true, spellcheck: true }
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true,
+      sandbox: true, webSecurity: true, spellcheck: true, additionalArguments: ['--curio-version=' + version] }
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' }; });
   mainWindow.webContents.on('will-navigate', (event, url) => {
@@ -175,7 +177,7 @@ else {
     const directory = app.getPath('userData');
     store = createSync({directory, store:createLibraryStore(path.join(directory, 'curio-library.json'))});
     updater = createUpdater({
-      directory, version: app.isPackaged ? app.getVersion() : require('../package.json').version,
+      directory, version,
       source: createSource(), platform: app.isPackaged ? process.platform : 'development',
       openPath: file => shell.openPath(file),
       changed: state => {
