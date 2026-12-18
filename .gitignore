@@ -1,0 +1,28 @@
+node_modules/
+release/
+*.tar.gz
+.DS_Store
+*.log
+artifacts/
+
+# Local configuration and signing credentials
+update-source.json*
+installer-cache/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Personal collections and backups
+curio-library.json
+curio-sync*.json*
+curio-before-sync-*.json
+Curio Sync/
+Curio-*.json
+/Curio-*.html
+
+# Hosting-specific configuration
+.openai/
