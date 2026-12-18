@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {createSource} = require('./update-source.cjs');
 
-const asset = {name: 'Curio-Windows-x64-Setup.exe', tag: 'v0.1.5', id: 32, size: 3};
+const asset = {name: 'Curio-Windows-x64.zip', tag: 'v0.1.5', id: 32, size: 3};
 const metadata = {tag_name: asset.tag, assets: [asset]};
 const api = 'https://api.github.com/repos/artexmg/curio-desktop/releases/';
 async function setup(t) {
@@ -17,7 +17,7 @@ async function setup(t) {
   const source = createSource({
     request: async (url, options) => { requests.push([url, options]); return reply(url, options); }
   });
-  return {source, requests, respond: fn => { reply = fn; }, dest: path.join(dir, 'update.exe')};
+  return {source, requests, respond: fn => { reply = fn; }, dest: path.join(dir, 'update.zip')};
 }
 
 test('updates use only the fixed public release without sign-in or cookies', async t => {

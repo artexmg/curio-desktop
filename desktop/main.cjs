@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { createLibraryStore, validateLibrary, readLibrary, httpUrl, parseCapture } = require('./library.cjs');
 const { getMetadata, getSharePreview } = require('./metadata.cjs');
 const { createSource } = require('./update-source.cjs');
-const { createUpdater, launchWindows } = require('./updater.cjs');
+const { createUpdater } = require('./updater.cjs');
 const { createSync, syncFolder } = require('./sync.cjs');
 
 const indexPath = path.resolve(__dirname, '../dist/index.html');
@@ -17,8 +17,6 @@ let pendingCapture = null;
 let metadataInFlight = 0;
 let updater;
 let syncing = Promise.resolve();
-let onExit = null;
-let restartRequested = false;
 let shutdown = 'running';
 app.setName('Curio');
 
@@ -100,20 +98,17 @@ function registerHandlers() {
     if (action === 'disable') return updater.disable();
     if (action === 'enable' && !updater.state().enabled) {
       const {response} = await dialog.showMessageBox(mainWindow, {
-        type: 'question', title: 'Automatic updates', message: 'Turn on automatic updates for Curio?',
+        type: 'question', title: 'Curio updates',
+        message: process.platform === 'win32' ? 'Turn on update notifications?' : 'Turn on automatic updates for Curio?',
         detail: process.platform === 'win32'
-          ? 'Curio downloads updates from GitHub and installs them when you quit. The Windows installer has no publisher certificate.'
+          ? 'Curio checks GitHub for new releases. You choose when to download the ZIP. Quitting Curio never starts an installer.'
           : 'Curio downloads updates from GitHub. You choose when to open the Mac installer.',
         buttons: ['Turn on', 'Cancel'], cancelId: 1, defaultId: 1
       });
       if (response === 0 && shutdown === 'running') return updater.enable();
     }
-    if (action === 'install' && updater.state().status === 'ready') {
-      if (process.platform === 'darwin') await updater.openMac();
-      if (process.platform === 'win32') {
-        restartRequested = true;
-        setImmediate(() => app.quit());
-      }
+    if (action === 'install' && process.platform === 'darwin' && updater.state().status === 'ready') {
+      await updater.openMac();
     }
     return updater.state();
   });
@@ -155,7 +150,6 @@ function createWindow() {
   mainWindow.webContents.on('will-attach-webview', event => event.preventDefault());
   mainWindow.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   mainWindow.webContents.session.setPermissionCheckHandler(() => false);
-  mainWindow.webContents.on('will-prevent-unload', () => { restartRequested = false; });
   mainWindow.webContents.on('did-finish-load', () => { if (pendingCapture) { const value = pendingCapture; pendingCapture = null; mainWindow.webContents.send('curio:capture', value); } });
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.loadFile(indexPath);
@@ -200,8 +194,7 @@ else {
     if (process.platform !== 'darwin') app.quit();
     else if (store) syncing = syncing.then(() => store.flush(() => !mainWindow && shutdown === 'running')).catch(() => {});
   });
-  // All windows have accepted the close at this point. A cancelled edit or
-  // an in-progress save must never trigger an installer or force a restart.
+  // Finish pending local saves on quit. Never wait for a download or launch a program.
   app.on('will-quit', event => {
     if (shutdown === 'finished' || !store) return;
     event.preventDefault();
@@ -216,17 +209,12 @@ else {
       active = false;
       await store.wait();
     };
-    Promise.all([drain(), updater.prepareQuit()])
-      .then(([, file]) => { onExit = file; })
-      .catch(() => { onExit = null; })
+    updater.prepareQuit();
+    drain()
+      .catch(() => { console.error('Could not finish saving Curio before quitting.'); })
       .finally(() => {
         // Electron resets its quitting flag after the cancelled event returns.
         setImmediate(() => { shutdown = 'finished'; app.quit(); });
       });
-  });
-  app.on('quit', (_event, exitCode) => {
-    if (exitCode === 0 && app.isPackaged && process.platform === 'win32' && onExit) {
-      launchWindows(onExit, restartRequested);
-    }
   });
 }

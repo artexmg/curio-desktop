@@ -5,9 +5,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const {createHash} = require('node:crypto');
-const {createUpdater, launchWindows, selectAsset} = require('./updater.cjs');
+const {createUpdater, selectAsset} = require('./updater.cjs');
 
-const windows = 'Curio-Windows-x64-Setup.exe';
+const windows = 'Curio-Windows-x64.zip';
 const mac = 'Curio-Mac-Apple-Silicon.dmg';
 const bot = {id: 41898282, login: 'github-actions[bot]'};
 const bytes = Buffer.from('example-release-contents');
@@ -53,7 +53,7 @@ test('release policy rejects unexpected publishers, names, sizes and missing dig
   for (const mutate of [
     r => r.draft = true, r => r.prerelease = true, r => r.author = {id: 22},
     r => r.assets[0].uploader = {login: bot.login, id: 0}, r => r.assets.push(r.assets[0]),
-    r => r.assets[0].name = '../Curio-Windows-x64-Setup.exe', r => r.assets[0].size = 2**30,
+    r => r.assets[0].name = '../Curio-Windows-x64.zip', r => r.assets[0].size = 2**30,
     r => r.assets[0].id = '17', r => r.assets[0].state = 'new', r => delete r.assets[0].digest
   ]) {
     const r = release();
@@ -63,7 +63,7 @@ test('release policy rejects unexpected publishers, names, sizes and missing dig
 });
 
 test('no network until opt-in, one in-flight download, cached content revalidated and scoped to the updater', async t => {
-  const {directory, updater, source, calls, make} = await setup(t);
+  const {directory, updater, source, calls, make} = await setup(t, {platform:'darwin', arch:'arm64'});
   const library = path.join(directory, 'curio-library.json');
   await fs.writeFile(library, 'private notes');
   assert.equal((await updater.check()).status, 'disabled');
@@ -75,7 +75,7 @@ test('no network until opt-in, one in-flight download, cached content revalidate
   assert.equal(calls.downloads, 1);
   assert.deepEqual(calls.observed, ['checking','checking','downloading','ready']);
   assert.ok(!JSON.stringify(first).includes(directory));
-  assert.equal(await updater.prepareQuit(), calls.lastFile);
+  assert.equal(updater.prepareQuit(), null);
   const again = make();
   await again.start();
   assert.equal(again.state().enabled, true);
@@ -90,7 +90,7 @@ test('no network until opt-in, one in-flight download, cached content revalidate
 });
 
 test('same version, offline service or wrong bytes cannot stage an installer', async t => {
-  const {updater, source, directory} = await setup(t);
+  const {updater, source, directory} = await setup(t, {platform:'darwin', arch:'arm64'});
   source.latest = async () => release('v0.1.3');
   assert.equal((await updater.enable()).status, 'current');
   source.latest = async () => { throw Error('private provider details'); };
@@ -103,16 +103,17 @@ test('same version, offline service or wrong bytes cannot stage an installer', a
   assert.equal(await updater.prepareQuit(), null);
 });
 
-test('changing an installer after download prevents launch on quit', async t => {
-  const {updater, calls} = await setup(t);
+test('changing a Mac installer after download prevents opening it', async t => {
+  const {updater, calls} = await setup(t, {platform:'darwin', arch:'arm64'});
   await updater.enable();
   await fs.writeFile(calls.lastFile, Buffer.alloc(bytes.length));
-  assert.equal(await updater.prepareQuit(), null);
+  await updater.openMac();
+  assert.deepEqual(calls.opened, []);
   assert.equal(updater.state().error, 'INTEGRITY');
 });
 
 test('turning off updates cancels an active check and leaves no staged update', async t => {
-  const {updater, source} = await setup(t);
+  const {updater, source} = await setup(t, {platform:'darwin', arch:'arm64'});
   const started = Promise.withResolvers();
   source.download = async (_asset, _file, signal) => {
     started.resolve();
@@ -138,19 +139,52 @@ test('Mac only opens the verified DMG by request, unsupported targets do nothing
   assert.equal(other.calls.downloads, 0);
 });
 
-test('Windows uses fixed NSIS update flags, with restart only when requested', () => {
-  const file = path.resolve('Curio setup.exe');
-  for (const restart of [false, true]) {
-    let unref = false;
-    launchWindows(file, restart, (binary, flags, options) => {
-      assert.equal(binary, file);
-      assert.equal(options.shell, false);
-      assert.equal(options.detached, true);
-      assert.deepEqual(flags, restart ? ['--updated','/S','--force-run'] : ['--updated','/S']);
-      return {once(){}, unref(){unref = true;}};
-    });
-    assert.ok(unref);
-  }
+test('Windows only notifies, even with a previous opt-in and a cached setup file', async t => {
+  const {directory, make, calls, source} = await setup(t);
+  const cache = path.join(directory, 'installer-cache');
+  const stale = path.join(cache, 'a'.repeat(64) + '.exe');
+  await fs.mkdir(cache);
+  await fs.writeFile(stale, 'blocked setup');
+  await fs.writeFile(path.join(directory,'update-source.json'), '{"enabled":true}');
+  const update = make();
+  await update.start();
+  assert.equal(update.state().enabled, true);
+  const next = await update.check();
+  assert.equal(next.status, 'available');
+  assert.equal(next.available, '0.1.10');
+  assert.equal(calls.downloads, 0);
+  assert.equal(calls.lastFile, undefined);
+  await update.openMac();
+  assert.deepEqual(calls.opened, []);
+  assert.equal(update.prepareQuit(), null);
+  const again = make();
+  await again.start();
+  source.latest = async () => release('v0.1.3');
+  assert.equal((await again.check()).status, 'current');
+  await again.disable();
+  assert.equal(again.prepareQuit(), null);
+  assert.equal(await fs.readFile(stale, 'utf8'), 'blocked setup');
+  assert.equal(calls.downloads, 0);
+});
+
+test('Windows rejects a setup-only release and stops a pending check on quit', async t => {
+  const {updater, source, calls} = await setup(t);
+  const previous = release();
+  previous.assets[0].name = 'Curio-Windows-x64-Setup.exe';
+  source.latest = async () => previous;
+  assert.equal((await updater.enable()).error, 'INVALID');
+  assert.throws(() => selectAsset(release(), '0.1.6', previous.assets[0].name), {code:'INVALID'});
+  const started = Promise.withResolvers();
+  const waiting = Promise.withResolvers();
+  source.latest = async signal => { started.resolve(signal); return waiting.promise; };
+  const check = updater.check();
+  const signal = await started.promise;
+  assert.equal(updater.prepareQuit(), null);
+  assert.ok(signal.aborted);
+  waiting.resolve(release());
+  await check;
+  assert.equal(calls.downloads, 0);
+  assert.deepEqual(calls.opened, []);
 });
 
 test('only a public opt-in persists and no network request is made on legacy settings', async t => {

@@ -4,13 +4,15 @@
   <p><strong>Save the link. Remember why.</strong></p>
   <p>A visual library for the articles, videos, recipes and projects you want to come back to.<br>Keep notes and screenshots beside each link, right on your computer.</p>
   <p>
-    <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64-Setup.exe">Download for Windows x64</a></strong>
+    <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64.zip">Windows x64 ZIP</a></strong>
     &nbsp; · &nbsp;
     <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Mac-Apple-Silicon.dmg">Download for Mac with Apple silicon</a></strong>
   </p>
-  <p><em>Both installers include Electron. No GitHub account required.</em></p>
+  <p><em>On Windows, extract the whole ZIP and open Curio.exe. No GitHub account required.</em></p>
   <p><a href="docs/guide.md">Getting started</a> &nbsp; · &nbsp; <a href="extension-preview/README.md">Chrome &amp; Edge clipper</a> &nbsp; · &nbsp; <a href="https://github.com/artexmg/curio-desktop/releases/latest">Release notes and checksums</a></p>
 </div>
+
+**Already using Curio on Windows?** [Read the migration steps](docs/guide.md#moving-from-an-early-build) before switching. Windows updates now use notifications and a ZIP.
 
 ![Curio’s card grid with illustrated covers for a film project, a programming toolkit, a recipe, guitar lessons, an archive and Blender.](docs/images/library.png)
 
@@ -65,4 +67,4 @@ For a second computer, choose **Sync devices** and connect a private OneDrive, D
 
 [Set up sync and backups](docs/guide.md#sync-devices) · [Install and update](docs/guide.md#install-and-open) · [Run from source](docs/development.md)
 
-The Windows installer is unsigned and the Mac build is ad hoc signed without notarization. Your computer may show a warning on first launch.
+The Windows app is unsigned and the Mac build is ad hoc signed without notarization. Your computer may show a warning on first launch.

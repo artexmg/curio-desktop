@@ -24,8 +24,8 @@ jobs:
             command: desktop:mac:installer
             file: Curio-Mac-Apple-Silicon.dmg
           - os: windows-latest
-            command: desktop:windows:installer
-            file: Curio-Windows-x64-Setup.exe
+            command: desktop:windows
+            file: Curio-Windows-x64.zip
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -84,69 +84,15 @@ jobs:
             exit 1
           fi
           node scripts/check-first-launch.cjs "$library"
-      - name: Install on Windows and verify both silent update modes
+      - name: Check Windows ZIP contents, startup, exit and library preservation
         if: runner.os == 'Windows'
-        timeout-minutes: 6
+        timeout-minutes: 5
         shell: pwsh
         run: |
-          $library = Join-Path $env:APPDATA 'Curio\curio-library.json'
-          if (Test-Path $library) { throw 'A fresh Windows profile is required' }
-          $installer = (Resolve-Path 'release/${{ matrix.file }}').Path
-          $setup = Start-Process -FilePath $installer -ArgumentList '/S' -PassThru -Wait
-          if ($setup.ExitCode -ne 0) { throw "Installer failed with exit code $($setup.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Filter Curio.exe -Recurse -File | Select-Object -First 1
-          if (!$exe -or !(Test-Path "$($exe.DirectoryName)\resources\app.asar")) { throw 'Missing installed app' }
-          $app = Start-Process -FilePath $exe.FullName -PassThru
-          try {
-            for ($i = 0; $i -lt 40; $i++) {
-              Start-Sleep -Milliseconds 500
-              $app.Refresh()
-              if ($app.HasExited) { throw 'Curio exited at launch' }
-              if (($app.MainWindowTitle -like 'Curio*') -and (Test-Path $library)) { break }
-            }
-            if ($app.MainWindowTitle -notlike 'Curio*') { throw 'Curio did not open a window' }
-            node scripts/check-first-launch.cjs "$library"
-            if ($LASTEXITCODE -ne 0) { throw 'Invalid first-run library' }
-          } finally {
-            if (!$app.HasExited) {
-              $app.CloseMainWindow() | Out-Null
-              if (!$app.WaitForExit(15000)) { throw 'Curio did not quit normally before the update' }
-            }
-          }
-          $originalHash = (Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash
-          foreach ($restart in $false, $true) {
-            $flags = @('--updated', '/S')
-            if ($restart) { $flags += '--force-run' }
-            # Wait only for NSIS. Start-Process -Wait can also wait for the relaunched app.
-            $update = Start-Process -FilePath $installer -ArgumentList $flags -PassThru
-            if (!$update.WaitForExit(90000)) { throw 'Silent update timed out' }
-            if ($update.ExitCode -ne 0) { throw "Update failed with exit code $($update.ExitCode)" }
-            if (!(Test-Path $exe.FullName) -or !(Test-Path "$($exe.DirectoryName)\resources\app.asar")) {
-              throw 'Installed app missing after update'
-            }
-            if ($restart) {
-              $reopened = $null
-              for ($i = 0; $i -lt 40; $i++) {
-                Start-Sleep -Milliseconds 500
-                $reopened = Get-Process -Name Curio -ErrorAction SilentlyContinue |
-                  Where-Object { $_.Path -eq $exe.FullName -and $_.MainWindowTitle -like 'Curio*' } |
-                  Select-Object -First 1
-                if ($reopened) { break }
-              }
-              if (!$reopened) { throw 'Update and restart did not reopen Curio' }
-              $reopened.CloseMainWindow() | Out-Null
-              if (!$reopened.WaitForExit(15000)) { throw 'Relaunched Curio did not quit normally' }
-            } else {
-              Start-Sleep -Seconds 2
-              if (Get-Process -Name Curio -ErrorAction SilentlyContinue) {
-                throw 'Update on quit unexpectedly reopened Curio'
-              }
-            }
-            if ((Get-FileHash -LiteralPath $library -Algorithm SHA256).Hash -ne $originalHash) {
-              throw 'Silent update changed the saved library'
-            }
-            Write-Host "Verified $flags and unchanged library SHA-256"
-          }
+          $archive = (Resolve-Path 'release/${{ matrix.file }}').Path
+          node scripts/verify-packages.cjs "$archive"
+          if ($LASTEXITCODE -ne 0) { throw 'Windows archive does not match source' }
+          ./scripts/check-windows-zip.ps1 -Archive $archive
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-${{ runner.os }}
@@ -171,7 +117,7 @@ jobs:
           pattern: installer-*
           merge-multiple: true
           path: installers
-      - name: Publish the verified installers to this repository
+      - name: Publish the verified packages to this repository
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -182,7 +128,7 @@ jobs:
           test -s "$notes"
           cd installers
           mac=Curio-Mac-Apple-Silicon.dmg
-          win=Curio-Windows-x64-Setup.exe
+          win=Curio-Windows-x64.zip
           sha256sum "$mac" "$win" | tee SHA256SUMS.txt
           gh release create "v$version" "$mac" "$win" SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \

@@ -4,14 +4,14 @@
 
 ## Install and open
 
-Quit any running copy of Curio before installing. Each download already includes Electron.
+Each download includes Electron. If you have an earlier version, see [Moving from an early build](#moving-from-an-early-build) first.
 
 | Computer | Download | First launch |
 | --- | --- | --- |
-| Windows x64 | [Curio-Windows-x64-Setup.exe](https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64-Setup.exe) | Run the installer, then find Curio in the Start menu. |
+| Windows x64 | [Curio-Windows-x64.zip](https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64.zip) | Choose **Extract All** into a new folder you plan to keep. Open **Curio.exe** in that folder. Keep the whole folder together. |
 | Mac with Apple silicon | [Curio-Mac-Apple-Silicon.dmg](https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Mac-Apple-Silicon.dmg) | Open the disk image, drag Curio to Applications and launch it there. |
 
-The Windows installer is unsigned. The Mac build has an ad hoc signature and lacks Apple notarization. You may see an operating system warning. The [release page](https://github.com/artexmg/curio-desktop/releases/latest) includes SHA-256 checksums.
+The Windows app is unsigned. The Mac build has an ad hoc signature and lacks Apple notarization. You may see an operating system warning. The [release page](https://github.com/artexmg/curio-desktop/releases/latest) includes SHA-256 checksums.
 
 Curio opens with six examples. **Start my collection** removes untouched example cards after confirmation. Your own cards and edited examples stay. If you previously used the browser preview, export a JSON backup there and import it here.
 
@@ -91,12 +91,18 @@ The interface supports 20,000 cards and 500 collections within 180 MB. Desktop s
 
 ## Updates
 
-Choose **On this device → Automatic updates → Turn on automatic updates** on each computer. Curio checks the [public releases](https://github.com/artexmg/curio-desktop/releases/latest) immediately, on startup and every six hours while running. Choose **Check now** for an immediate check. Downloads work without a GitHub account.
+On Windows, choose **On this device → Update notifications → Turn on notifications**. Curio checks GitHub for new releases and links to the [download page](https://github.com/artexmg/curio-desktop/releases/latest). Download the ZIP yourself. Close Curio, extract the new version to a fresh folder and open **Curio.exe** from there. Update any shortcuts you made. Quitting this version never starts an installer.
 
-Curio accepts stable releases from this repository's GitHub Actions workflow. It checks the publisher and uploader, filename, size and SHA-256 digest and rechecks the file before opening it. **Turn off updates** stops checks and clears downloaded installers.
+On Mac, choose **On this device → Automatic updates → Turn on automatic updates**. Curio downloads the new disk image and verifies its size and SHA-256 digest. Choose **Open installer**, quit Curio and drag the new copy into Applications.
 
-On Windows the installer runs when you quit normally, or you can choose **Restart and install**. On Mac choose **Open installer**, quit Curio and drag the new copy into Applications. The Mac build requires this last manual step.
+Both options check for stable releases when enabled, on startup and every six hours. **Check now** checks immediately. Neither requires a GitHub account. If security software flags a file, stop and review the alert. Keep protection enabled and leave quarantined files in quarantine.
 
 ### Moving from an early build
 
-If your version asks for a GitHub account to update, export a JSON backup and turn off the previous updater before quitting. Remove the previous Windows installation while keeping your app data, or replace Curio in Applications on Mac. Install the public release once using the links above. Check your library before enabling updates. The public app uses the same local library folder and ignores older update credentials.
+Windows versions through 0.1.6 can start a previously downloaded installer when exiting. These versions expect a setup executable, so the old updater may report a release error when it sees a ZIP. Use the release page for the new format.
+
+1. If Curio is open and responding, turn off **Automatic updates** before quitting. Export a JSON backup. If the app is already closed, leave it closed and copy `%APPDATA%\Curio\curio-library.json` to a separate backup location. Never share your library or updater settings to report an error.
+2. If an update was blocked, leave the blocked file alone. With Curio fully stopped, rename `%APPDATA%\Curio\update-source.json` to `update-source.json.disabled` if present to prevent the old updater from checking again. Keep your library file in place. Resolve any security alert or storage issue before using the app again.
+3. On a healthy system, follow [Install and open](#install-and-open). Use a fresh Windows folder. There is no need to run the old installer or uninstaller. Open the new copy, check your collection and replace any old shortcuts. Both versions use the same local library folder.
+
+On Mac, back up the library and replace Curio in Applications. If your earlier build required GitHub credentials, enable updates again in the new app.

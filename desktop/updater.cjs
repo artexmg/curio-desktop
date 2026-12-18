@@ -3,12 +3,12 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createReadStream } = require('node:fs');
 const { createHash, randomUUID } = require('node:crypto');
-const { spawn, execFile } = require('node:child_process');
+const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 
-const FILES = { 'win32-x64': 'Curio-Windows-x64-Setup.exe', 'darwin-arm64': 'Curio-Mac-Apple-Silicon.dmg' };
+const FILES = { 'win32-x64': 'Curio-Windows-x64.zip', 'darwin-arm64': 'Curio-Mac-Apple-Silicon.dmg' };
 const ACTIONS_BOT = 41898282;
-const CACHE_NAME = /^[0-9a-f]{64}\.(exe|dmg)(\.[a-f0-9-]{36}\.partial)?$/;
+const CACHE_NAME = /^[0-9a-f]{64}\.dmg(\.[a-f0-9-]{36}\.partial)?$/;
 const failure = code => Object.assign(new Error('Update failed'), {code});
 const isBot = user => user?.id === ACTIONS_BOT && user.login === 'github-actions[bot]';
 
@@ -17,7 +17,7 @@ function versionParts(version) {
   return version.split('.').map(Number);
 }
 
-// Only the stable installer published by Curio's GitHub Actions account is eligible.
+// Only the stable package published by Curio's GitHub Actions account is eligible.
 // No asset URL, install path or command line is taken from the release description.
 function selectAsset(release, current, name) {
   if (!release || release.draft !== false || release.prerelease !== false ||
@@ -54,19 +54,7 @@ async function markDownload(file, platform) {
     const stamp = Math.floor(Date.now() / 1000).toString(16);
     await promisify(execFile)('/usr/bin/xattr', ['-w', 'com.apple.quarantine',
       '0081;' + stamp + ';Curio;' + randomUUID(), file], { timeout: 5000 });
-  } else if (platform === 'win32') {
-    await fs.writeFile(file + ':Zone.Identifier', '[ZoneTransfer]\r\nZoneId=3\r\n');
   }
-}
-
-function launchWindows(file, restart, spawnImpl = spawn) {
-  const args = ['--updated', '/S'];
-  if (restart) args.push('--force-run');
-  const child = spawnImpl(file, args, {
-    cwd: path.dirname(file), detached: true, stdio: 'ignore', windowsHide: true, shell: false
-  });
-  child.once('error', () => console.error('Curio could not launch the update. Retry on the next launch.'));
-  child.unref();
 }
 
 function createUpdater({source, directory, version, platform = process.platform, arch = process.arch,
@@ -138,6 +126,12 @@ function createUpdater({source, directory, version, platform = process.platform,
       signal.throwIfAborted();
       const asset = selectAsset(info, version, name);
       const values = {lastChecked: Date.now()};
+      // Windows checks metadata only. Do not access the cache of an older
+      // installer, even on exit or when opting out after a blocked update.
+      if (platform === 'win32') {
+        return publish({...values, status: asset ? 'available' : 'current',
+          available: asset ? asset.tag.slice(1) : null});
+      }
       if (!asset) {
         await clean();
         return publish({...values, status: 'current'});
@@ -188,7 +182,7 @@ function createUpdater({source, directory, version, platform = process.platform,
     try {
       await active;
       await fs.rm(preference, {force:true});
-      await clean();
+      if (platform === 'darwin') await clean();
       return publish({status: 'disabled', lastChecked: null, enabled: false, available: null, error: null});
     } catch { return publish({status: 'error', error: 'STORAGE', available: null}); }
     finally { disabling = false; }
@@ -209,14 +203,15 @@ function createUpdater({source, directory, version, platform = process.platform,
     const file = await verifiedFile();
     if (file && await openPath(file)) publish({status: 'error', error: 'RETRY'});
   }
-  async function prepareQuit() {
+  function prepareQuit() {
     stopped = true;
     clearTimeout(startup);
     clearInterval(interval);
     abort?.abort();
-    return platform === 'win32' ? verifiedFile() : null;
+    staged = null;
+    return null;
   }
   return {start, check, enable, disable, openMac, prepareQuit, state: () => ({...state})};
 }
 
-module.exports = {createUpdater, selectAsset, launchWindows};
+module.exports = {createUpdater, selectAsset};

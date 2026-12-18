@@ -65,7 +65,7 @@ Run the appropriate commands on the target operating system.
 | Target | Installer | Portable ZIP |
 | --- | --- | --- |
 | Apple silicon | `npm run desktop:mac:installer` | `npm run desktop:mac` |
-| Windows x64 | `npm run desktop:windows:installer` | `npm run desktop:windows` |
+| Windows x64 | ZIP only | `npm run desktop:windows` |
 
 Builds appear under `release/`. Keep the complete extracted Windows folder together. On Mac, move Curio.app to Applications. The [Desktop builds workflow](../.github/workflows/desktop-build.yml) can also build ZIPs manually without publishing a release.
 
@@ -73,9 +73,9 @@ Builds appear under `release/`. Keep the complete extracted Windows folder toget
 
 1. Update the version in `package.json`, both top-level package entries in `package-lock.json`, `desktop/preload.cjs` and the browser fallback in `dist/app.js`.
 2. Add a matching notes file under [releases](../releases/), such as `releases/v0.1.6.md`. Use a fresh version for each release.
-3. Push the versioned notes to `main`. The [installer workflow](../.github/workflows/installers.yml) builds on both platforms, runs tests, launches installed copies and publishes installers and checksums after both jobs pass. It can also be run manually on `main` for an unpublished version.
+3. Push the versioned notes to `main`. The [installer workflow](../.github/workflows/installers.yml) builds on both platforms, runs tests, launches both apps and publishes the ZIP, disk image and checksums after both jobs pass. It can also be run manually on `main` for an unpublished version.
 
-The [download check](../.github/workflows/check-downloads.yml) runs after public releases and can also run manually. It downloads and verifies the installers without credentials, using the same updater as the desktop app. Source builds link to the releases page and cannot install updates.
+The [download check](../.github/workflows/check-downloads.yml) runs after public releases and can also run manually. It verifies both packages without credentials. On Windows the updater only checks metadata. The test downloads and hashes the ZIP separately. Never attach a Windows setup executable to this release channel. Earlier clients could run it silently on quit. Source builds link to the releases page and cannot install updates.
 
 The update client trusts the configured repository and release workflow. Changing distribution targets requires reviewing the repository, uploader and file checks in the desktop updater. Windows builds lack a publisher certificate. Mac builds use an ad hoc signature without notarization.
 

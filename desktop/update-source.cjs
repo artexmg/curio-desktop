@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const api = 'https://api.github.com/repos/artexmg/curio-desktop/releases/';
-const assets = new Set(['Curio-Windows-x64-Setup.exe', 'Curio-Mac-Apple-Silicon.dmg']);
+const assets = new Set(['Curio-Windows-x64.zip', 'Curio-Mac-Apple-Silicon.dmg']);
 const cdn = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com', 'github-releases.githubusercontent.com']);
 class SourceError extends Error {
   constructor(code) { super('Curio update source: ' + code); this.code = code; }
