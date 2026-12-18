@@ -109,9 +109,25 @@ async function exerciseLibrary(visuals) {
     await pause();
   };
   const url = 'https://example.org/curio-demo?item=1&view=2#section';
+  const fill = (field, text) => {
+    field.value = text;
+    field.dispatchEvent(new Event('input', {bubbles:true}));
+  };
+  const count = selector => document.querySelectorAll(selector).length;
   const notes = () => el('#editor [name="notes"]');
   const editor = el('#editor');
   await until(() => el('[data-item]'), 'Library failed to load');
+  const originalCount = count('#cards a.card-link');
+  const coverHeight = () => el('#cards .card-cover img').getBoundingClientRect().height;
+  const largeHeight = coverHeight();
+  el('[data-layout="compact"]').click();
+  check(coverHeight() > 0 && coverHeight() < largeHeight, 'Expected smaller thumbnails');
+  el('[data-layout="text"]').click();
+  check(!el('#cards img') && count('#cards a.card-link') === originalCount, 'Text view should keep links without covers');
+  check(el('#cards [data-tag]') && el('#cards [data-edit-item]') && el('#cards [data-share-item]'),
+    'Text view lost tags or card actions');
+  el('[data-layout="grid"]').click();
+  check(coverHeight() === largeHeight, 'Grid view did not restore covers');
   el('.device-button').click();
   el('[data-update="show"]').click();
   await until(() => el('.updates-panel a')?.href === 'https://github.com/artexmg/curio-desktop/releases/latest',
@@ -127,7 +143,6 @@ async function exerciseLibrary(visuals) {
   const group = el('[data-collection="film"]');
   const collectionId = group.dataset.collection;
   group.click();
-  const count = selector => document.querySelectorAll(selector).length;
   const closeShare = async () => {
     el('#share-close').click();
     await until(() => !el('#share-dialog'), 'Share dialog did not close');
@@ -172,9 +187,18 @@ async function exerciseLibrary(visuals) {
   }, 'The website thumbnail did not load');
   const previews = await visuals(el('#share-preview'));
   check(previews.length === 3, 'Expected three preview cards');
+  check(!el('#share-author').value, 'The first share should not infer a personal name');
+  fill(el('#share-author'), 'Studio Finch');
+  fill(el('#share-message'), 'Enjoy the screening.');
+  const preview = el('#share-preview').textContent;
+  check(preview.includes('Curated by Studio Finch') && preview.includes('Enjoy the screening.'),
+    'The live preview missed the signature');
   await saveShare('html');
   card().querySelector('button[data-share-item]').click();
   check(count('#share-dialog input[name=card]:checked') === 1, 'Single-card share included other cards');
+  check(el('#share-author').value === 'Studio Finch' && !el('#share-message').value,
+    'Only the last exported name should carry over');
+  fill(el('#share-message'), 'A private greeting.');
   await saveShare('json');
 
   const showSync = () => el('.sidebar [data-sync="show"]').click();
@@ -206,7 +230,15 @@ async function exerciseLibrary(visuals) {
   await drop(el('#cards'), {'text/plain': url});
   check(editor.open && notes().value.includes('My original notes'), 'Duplicate should find existing note');
   el('#editor [data-editor="close"]').click();
+  el('.library-toolbar [data-action="manage-types"]').click();
+  el('#add-type').click();
+  const names = Array.from(document.querySelectorAll('#type-form .type-name'));
+  check(names.length === 8, 'Expected a new eighth type');
+  fill(names.at(-1), 'Screening');
+  el('#type-form [type="submit"]').click();
+  await until(() => !el('#small-dialog').open, 'Could not save the new type');
   el('.add-save').click();
+  check([...el('#item-type').options].some(option => option.text === 'Screening'), 'New type missing in the editor');
   await drop(el('#item-url'), {'text/html': '<a href="https://example.org/hello">Hello</a>'});
   check(el('#item-url').value === 'https://example.org/hello', 'HTML-only drop failed');
   const shortcut = new File(['[InternetShortcut]\r\nURL=https://example.org/shortcut#ok'], 'Example.url');
@@ -231,11 +263,13 @@ app.once('browser-window-created', (_event, win) => {
       assert.match(page, /<!doctype html>/i);
       assert.equal((page.match(/<article>/g) || []).length, 3);
       assert.ok(page.includes(url.replace('&', '&amp;')));
+      assert.ok(page.includes('Studio Finch') && page.includes('Enjoy the screening.'), 'Missing byline or message in HTML');
       assert.doesNotMatch(page, /<script|My original notes|example\.com\/reference|Explore the official Resolve|github\.com\/microsoft/i);
       assert.ok(previewRequests.includes(url), 'The selected link did not reach the preview service');
       await verifySavedPage(url, previews);
       console.log('Reopened the saved HTML offline and checked the thumbnail, illustrations and original link.');
       const packet = validateLibrary(JSON.parse(fs.readFileSync(shared('json'), 'utf8')));
+      assert.doesNotMatch(JSON.stringify(packet), /Studio Finch|Enjoy the screening|A private greeting/);
       assert.deepEqual(packet.items.map(item => item.url), [url]);
       assert.equal(packet.items[0].notes, '');
       assert.equal(packet.collections.length, 1);

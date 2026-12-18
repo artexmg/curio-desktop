@@ -140,3 +140,53 @@ test('overlong IDs cannot collapse into duplicate IDs during normalization', () 
     item({ id: prefix + '1' }), item({ id: prefix + '2', url: 'https://example.com/two' })
   ] })), /invalid saved link/);
 });
+
+test('renaming and removing types keeps existing saves intact, including archived saves', () => {
+  const original = library({items:[item(), item({type:'video', id:'movie', archived:true})]});
+  const edited = M.withTypes(original, [
+    {id:'article', label:'Essay'}, {id:'other', label:'Web link'}, {id:'custom-a', label:'Podcast'}
+  ]);
+  assert.equal(edited.items[0].type,'article');
+  assert.equal(edited.items[1].type,'other');
+  assert.deepEqual(edited.items[1], {...original.items[1], type:'other'});
+  assert.equal(original.items[1].type,'video');
+  assert.equal(M.typeOrDefault(M.inferType('https://youtube.com/watch?v=123'), M.typeList(edited)), 'other');
+  assert.deepEqual(plain(M.normalizeLibrary(edited)), plain(edited));
+});
+
+test('custom types persist through backups and filters, including on fresh installs', () => {
+  const custom = {id:'custom-123', label:'Podcast'};
+  const original = M.withTypes(library(), [...M.DEFAULT_TYPES, custom]);
+  original.items[0].type=custom.id;
+  const result = M.mergeLibraries(M.createDemo(), JSON.parse(JSON.stringify(original)));
+  assert.equal(result.remapped,0);
+  assert.equal(M.typeList(result.library).at(-1).label, 'Podcast');
+  assert.equal(M.filterItems(result.library.items,{type:custom.id}).length,1);
+  assert.equal(M.normalizeLibrary(result.library).items.at(-1).type,custom.id);
+});
+
+test('type names and IDs must be valid, unique and limited to eight', () => {
+  const extra = {id:'custom-extra',label:'Podcast'};
+  const fallback = {id:'other', label:'Link'};
+  for(const bad of [
+    [...M.DEFAULT_TYPES,extra,{id:'custom-more',label:'Music'}],
+    [extra], [fallback, extra, extra], [fallback,{...extra,label:' LINK '}],
+    [fallback,{...extra,label:'EVERYTHING'}], [fallback,{...extra,label:'a'.repeat(29)}],
+    [fallback,{...extra,label:'  '}], [fallback,{...extra,id:'__proto__'}],
+    [fallback,{...extra,id:'custom-speed" onclick="alert(1)'}]
+  ]) assert.throws(()=>M.normalizeLibrary(library({settings:{types:bad}})));
+});
+
+test('merging distinct custom types keeps the receiving catalog and counts any fallback', () => {
+  const original = M.withTypes(library(), [...M.DEFAULT_TYPES,{id:'custom-a',label:'Lecture'}]);
+  const incoming = M.withTypes(library(), [...M.DEFAULT_TYPES,{id:'custom-b',label:'Podcast'}]);
+  Object.assign(incoming.items[0],{url:'https://example.org/later',type:'custom-b'});
+  const full=M.mergeLibraries(original,incoming);
+  assert.equal(full.remapped,1);
+  assert.equal(full.library.items[1].type,'other');
+  assert.equal(full.library.items[1].notes,incoming.items[0].notes);
+  incoming.settings.types.at(-1).label='lecture';
+  const match=M.mergeLibraries(original,incoming);
+  assert.equal(match.remapped,0);
+  assert.equal(match.library.items[1].type,'custom-a');
+});

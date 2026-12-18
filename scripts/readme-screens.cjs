@@ -58,7 +58,7 @@ fs.writeFileSync(path.join(profile, 'curio-library.json'), JSON.stringify(demo))
 fs.mkdirSync(output, {recursive: true});
 const share = format => globalThis.CurioShare.exportShare(format,
   demo.items.filter(i => i.tags.includes('Short film')),
-  {title: 'Light after dusk', why: true, notes: true, tags: true});
+  {title: 'Light after dusk', author:'Studio Finch', message:'For your curiosity.', why: true, notes: true, tags: true});
 const examplesDir = path.resolve(__dirname, '../docs/examples');
 fs.mkdirSync(examplesDir, {recursive: true});
 fs.writeFileSync(path.join(examplesDir, 'light-after-dusk.json'), JSON.stringify(JSON.parse(share('json')), null, 2) + '\n');
@@ -108,6 +108,24 @@ async function photograph(web) {
   const height = await run('Math.ceil(document.querySelector("main").getBoundingClientRect().bottom)');
   await resize(1480, height);
   await capture('library');
+  await resize(1260, 920);
+  await click('[data-layout="compact"]');
+  await capture('thumbnails');
+  await click('[data-layout="text"]');
+  await resize(1260, 865);
+  assert.equal(await run('document.querySelectorAll("#cards img").length'), 0);
+  await capture('text-list');
+  await click('.library-toolbar [data-action="manage-types"]');
+  await click('#add-type');
+  await run(`(() => {
+    const input = document.querySelector('.type-row:last-child input');
+    input.value = 'Podcast';
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+  })()`);
+  await capture('types');
+  await click('#type-form [data-small="close"]');
+  await click('[data-layout="grid"]');
+  await resize(1480, height);
   await click('[data-edit-item="cinema"]');
   await capture('editor', '#editor[open]');
   await click('#editor [data-editor="close"]');
@@ -123,6 +141,11 @@ async function photograph(web) {
     const title = document.querySelector('#share-title');
     title.value = 'Light after dusk';
     title.dispatchEvent(new Event('input', {bubbles:true}));
+    for(const [id, value] of [['share-author','Studio Finch'],['share-message','For your curiosity.']]){
+      const input = document.getElementById(id);
+      input.value=value;
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+    }
   })()`);
   await click('#share-dialog input[name=why]');
   await click('#share-dialog input[name=notes]');

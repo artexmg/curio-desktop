@@ -3,7 +3,7 @@ const { createHash } = require('node:crypto');
 const { isDeepStrictEqual: equal } = require('node:util');
 const { validateLibrary, httpUrl, MAX_LIBRARY_BYTES } = require('./library.cjs');
 require('../dist/model.js');
-const { normalizeLibrary, createDemo } = globalThis.CurioModel;
+const { normalizeLibrary, normalizeTypes, typeList, typeOrDefault, createDemo } = globalThis.CurioModel;
 
 const kinds = ['collections', 'items'];
 const starter = normalizeLibrary(createDemo());
@@ -45,7 +45,7 @@ function starterValue(row, kind, value) {
 
 // Validate every branch, including hidden concurrent edits. A deleted collection
 // can still be referenced by an offline card, so check the reference separately.
-function validatedValue(kind, id, value) {
+function validatedValue(kind, id, value, hasTypes) {
   check(value && value.id === id);
   const input = empty();
   input[kind] = [value];
@@ -58,16 +58,27 @@ function validatedValue(kind, id, value) {
       value.images.every(image => typeof image?.id === 'string' && image.id.length > 0 && image.id.length <= 200));
     if (value.collectionId) input.collections.push({ id: value.collectionId, name: 'Reference' });
   }
-  const normalized = normalizeLibrary(input)[kind][0];
+  // A card edited offline can still refer to a removed type. Check its ID
+  // here, then resolve it against the winning catalog when projecting.
+  const normalized = normalizeLibrary(input, { isolated: hasTypes })[kind][0];
   check(equal(value, normalized));
   return normalized;
 }
 function validateSnapshot(raw) {
-  check(shape(raw, ['version', 'demoDismissed', ...kinds]) && raw.version === 1 &&
+  const hasTypes = Object.hasOwn(raw || {}, 'types');
+  check(shape(raw, ['version', 'demoDismissed', ...kinds, ...(hasTypes ? ['types'] : [])]) && raw.version === 1 &&
     typeof raw.demoDismissed === 'boolean' && kinds.every(kind => Array.isArray(raw[kind])));
   bounded(raw);
   const result = empty();
   result.demoDismissed = raw.demoDismissed;
+  if (hasTypes) {
+    check(shape(raw.types, ['device', 'seq', 'value']));
+    const { device, seq, value } = raw.types;
+    check(validDevice(device) && Number.isSafeInteger(seq) && seq > 0 && seq < Number.MAX_SAFE_INTEGER);
+    const types = normalizeTypes(value);
+    check(equal(value, types));
+    result.types = { device, seq, value: types };
+  }
   for (const kind of kinds) {
     const seen = new Set();
     for (const row of raw[kind]) {
@@ -87,7 +98,7 @@ function validateSnapshot(raw) {
         check(shape(head, ['device', 'seq', 'value']) && (validDevice(head.device) || head.device === 'starter') &&
           Number.isSafeInteger(head.seq) && head.seq > 0 && head.seq <= row.clock[head.device] && !dots.has(dot(head)));
         dots.add(dot(head));
-        const value = validatedValue(kind, row.id, head.value);
+        const value = validatedValue(kind, row.id, head.value, hasTypes);
         if (head.device === 'starter') check(equal(starterValue(row, kind, value), value));
         return { device: head.device, seq: head.seq, value };
       });
@@ -127,6 +138,17 @@ function join(left, right) {
 function mergeSnapshots(snapshots) {
   const result = empty();
   result.demoDismissed = snapshots.some(s => s.demoDismissed);
+  // Commit the catalog as a unit so concurrent edits cannot produce duplicate
+  // labels or exceed eight types. Only catalog changes advance its logical
+  // clock. Ties between offline devices have the same winner in either order.
+  for (const { types } of snapshots) {
+    if (!types) continue;
+    const prev = result.types;
+    if (prev && dot(prev) === dot(types)) check(equal(prev.value, types.value));
+    if (!prev || types.seq > prev.seq || (types.seq === prev.seq && types.device > prev.device)) {
+      result.types = types;
+    }
+  }
   for (const kind of kinds) {
     const rows = new Map();
     for (const snapshot of snapshots) {
@@ -144,6 +166,7 @@ function mergeSnapshots(snapshots) {
 // a later offline edit on any originating machine remains recoverable.
 function project(snapshot) {
   const collections = new Map(), items = new Map(), names = new Map(), aliases = new Map();
+  const types = snapshot.types?.value || typeList(starter);
   for (const row of snapshot.collections) {
     if (!row.heads.length) continue;
     const value = row.heads[0].value;
@@ -159,6 +182,7 @@ function project(snapshot) {
   for (const row of snapshot.items) {
     for (const h of row.heads) {
       const card = { ...h.value, collectionId: aliases.get(h.value.collectionId) || '' };
+      card.type = typeOrDefault(card.type, types);
       const { id, createdAt, updatedAt, demo, images, ...content } = card;
       const key = digest([content, images.map(({ name, data }) => [name, data])]);
       let entry = seen.get(key);
@@ -187,7 +211,7 @@ function materialize(snapshot) {
     version: 1,
     collections: [...view.collections.values()].map(e => e.value),
     items: [...view.items.values()].map(e => e.value),
-    settings: { demoDismissed: !!snapshot?.demoDismissed }
+    settings: { demoDismissed: !!snapshot?.demoDismissed, ...(snapshot?.types ? { types: snapshot.types.value } : {}) }
   });
   if (Buffer.byteLength(JSON.stringify(library)) > 180 * 1024 * 1024) throw new Error('The combined library exceeds 180 MB.');
   return library;
@@ -219,11 +243,25 @@ function recordChanges(previous, library, device) {
     }
     card.images?.forEach((img, index) => { if (!img.id) img.id = 'clip-' + index; });
   }
+  // Older saves omit the catalog. A deliberate reset includes the full
+  // default list, so absence alone must never supersede a previous edit.
+  if (previous?.types && data.settings?.types === undefined) {
+    data.settings = { ...data.settings, types: previous.types.value };
+  }
   const local = normalizeLibrary(data);
   const base = previous || initial(local);
   const view = project(base);
   const result = empty();
   result.demoDismissed = local.settings.demoDismissed || base.demoDismissed;
+  if (local.settings.types) {
+    const value = local.settings.types;
+    if (equal(value, base.types?.value)) result.types = base.types;
+    else {
+      const seq = (base.types?.seq || 0) + 1;
+      check(seq < Number.MAX_SAFE_INTEGER);
+      result.types = { device, seq, value };
+    }
+  }
   for (const kind of kinds) {
     const rows = new Map(base[kind].map(r => [r.id, { ...r, clock: { ...r.clock }, heads: [...r.heads] }]));
     const positions = new Map(local[kind].map((v, index) => [v.id, index]));

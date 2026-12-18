@@ -2,6 +2,7 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
+require('../dist/model.js');
 
 const MAX_LIBRARY_BYTES = 200 * 1024 * 1024;
 function assertString(value, field, limit = 1000000) {
@@ -23,6 +24,7 @@ function validateLibrary(value) {
     throw new Error('This is not a Curio version 1 library.');
   }
   if (value.items.length > 100000 || value.collections.length > 10000) throw new Error('This library is too large.');
+  if (value.settings?.types !== undefined) globalThis.CurioModel.normalizeTypes(value.settings.types);
   const collectionIds = new Set();
   for (const collection of value.collections) {
     if (!collection || typeof collection.id !== 'string' || !collection.id || collectionIds.has(collection.id)) throw new Error('Collection IDs must be unique.');

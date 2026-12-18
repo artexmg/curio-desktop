@@ -98,6 +98,40 @@ test('default sharing strips private text, images, source IDs, flags, timestamps
   assert.deepEqual(library, original);
 });
 
+test('a signed page shows one credit and a personal message, even when sharing just one card', () => {
+  const signature = {author: '  Fern & Finn  ', message: 'For you.\nEnjoy every page!'};
+  for (const rows of [[card], [card, M.createDemo().items[1]]]) {
+    const page = exportShare('html', rows, signature);
+    assert.equal(page.match(/Curated by/g)?.length, 1);
+    assert.match(page, /Curated by <bdi>Fern &amp; Finn<\/bdi>/);
+    assert.ok(page.includes(signature.message));
+    assert.ok(page.indexOf('Curated by') < page.indexOf('<article>'));
+    assert.equal(exportShare('json', rows, signature), exportShare('json', rows));
+  }
+});
+
+test('the two signature fields are independent, bounded, and treated as plain text', () => {
+  const author = '  Taylor\n  <script>& "T" ';
+  const message = ' <img src="tracker"> Here\'s a link to https://example.org/ref  ';
+  const page = opt => exportShare('html', [card], opt);
+  assert.equal(page({author:'  ', message:'\n'}), page());
+  assert.doesNotMatch(page(), /Curated by|class="dedication"/);
+  assert.match(page({author}), /Curated by <bdi>Taylor &lt;script&gt;&amp; &quot;T&quot;<\/bdi>/);
+  assert.doesNotMatch(page({author}), /<script|class="dedication"/);
+  assert.match(page({message}), /&lt;img src=&quot;tracker&quot;&gt; Here&#39;s a link/);
+  assert.doesNotMatch(page({message}), /<img|Curated by|href="https:\/\/example.org\/ref"/);
+  const long = page({author: 'A'.repeat(100), message: 'M'.repeat(500)});
+  assert.match(long, /<bdi>A{80}<\/bdi>/);
+  assert.match(long, />M{280}<\/p>/);
+});
+
+test('cards with custom types get a local illustration without sharing private type IDs or labels', () => {
+  const item = {...card, type: 'custom-secret-type', typeLabel: 'Personal taxonomy', cover:''};
+  const page = exportShare('html', [item]);
+  assert.match(page, /<use href="#curio-share-art-(?:design|research)"/);
+  assert.doesNotMatch(page + exportShare('json', [item]), /custom-secret-type|Personal taxonomy/);
+});
+
 test('each optional field has its own opt-in in both formats', () => {
   const options = {why: card.why, notes: card.notes, tags: card.tags[0], images: image};
   for (const name of Object.keys(options)) {

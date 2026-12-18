@@ -155,3 +155,72 @@ test('initial sync preserves user order and legacy v1 dates without wall-clock d
   assert.deepEqual(validateSnapshot(first), first);
   assert.equal(materialize(first).items[0].createdAt, Date.parse(legacy.items[0].createdAt));
 });
+
+const customId = 'custom-' + randomUUID();
+const customTypes = () => [{ id: customId, label: 'Podcast' }, { id: 'other', label: 'Link' }];
+const withPodcast = (previous, device) => save(previous, device, lib => {
+  lib.settings.types = customTypes();
+  lib.items[0].type = customId;
+});
+
+test('legacy snapshots keep their exact shape and later card saves do not undo a new catalog', () => {
+  const old = recordChanges(null, fixture(), A);
+  assert.deepEqual(Object.keys(old), ['version', 'demoDismissed', 'collections', 'items']);
+  assert.deepEqual(validateSnapshot(old), old);
+  const configured = withPodcast(old, A);
+  const renamed = save(configured, B, lib => { lib.settings.types[0].label = 'Interview'; });
+  assert.deepEqual(renamed.items, configured.items);
+  assert.equal(renamed.types.seq, 2);
+  const offline = save(old, C, lib => {
+    lib.items.push({ ...lib.items[0], id: 'latest', url: 'https://example.com/latest', type: 'video' });
+  });
+  assert.equal(offline.types, undefined);
+  const merged = mergeSnapshots([old, renamed, offline, configured]);
+  assert.deepEqual(validateSnapshot(JSON.parse(JSON.stringify(merged))), merged);
+  const data = materialize(merged);
+  assert.equal(data.settings.types[0].label, 'Interview');
+  assert.equal(data.items.find(card => card.id === 'x').type, customId);
+  assert.equal(data.items.find(card => card.id === 'latest').type, 'other');
+  assert.deepEqual(recordChanges(merged, data, C), merged);
+  assert.deepEqual(edit(merged, C, 'Unrelated notes').types, renamed.types);
+  delete data.settings.types;
+  assert.deepEqual(recordChanges(merged, data, C), merged);
+});
+
+test('concurrent type edits converge and resetting the list supersedes older catalogs', () => {
+  const initial = withPodcast(recordChanges(null, fixture(), A), A);
+  const rename = (device, label) => save(initial, device, lib => { lib.settings.types[0].label = label; });
+  const a = rename(A, 'Talk'), b = rename(B, 'Audio');
+  const merged = mergeSnapshots([a, initial, b]);
+  assert.deepEqual(merged, mergeSnapshots([b, a, b]));
+  assert.equal(materialize(merged).settings.types[0].label, A > B ? 'Talk' : 'Audio');
+  assert.throws(() => mergeSnapshots([a, rename(A, 'Conflicting edit')]));
+  const reset = save(merged, C, lib => { lib.settings.types = globalThis.CurioModel.typeList(createDemo()); });
+  const offline = save(b, B, lib => {
+    lib.items.push({ ...lib.items[0], id: 'episode', url: 'https://example.com/episode' });
+  });
+  const result = mergeSnapshots([merged, offline, reset]);
+  const data = materialize(validateSnapshot(result));
+  assert.deepEqual(data.settings.types, globalThis.CurioModel.typeList(createDemo()));
+  assert.deepEqual(data.items.map(i => i.type), ['other', 'other']);
+  assert.deepEqual(recordChanges(result, data, A), result);
+});
+
+test('malformed type metadata and unsafe card type IDs cannot enter sync', () => {
+  const original = withPodcast(recordChanges(null, fixture(), A), A);
+  const bad = mutate => {
+    const snapshot = structuredClone(original);
+    mutate(snapshot.types, snapshot);
+    assert.throws(() => validateSnapshot(snapshot));
+  };
+  bad(t => { t.seq = 0; });
+  bad(t => { t.device = 'starter'; });
+  bad(t => { t.extra = true; });
+  bad(t => { t.value = null; });
+  bad(t => { t.value[0].label = 'Link'; });
+  bad(t => { t.value[0].id = 'custom-"><script>'; });
+  bad(t => { t.value[0].extra = 'secret'; });
+  bad(t => { t.value.pop(); });
+  bad(t => { for (let i = 0; i < 7; i++) t.value.push({ id: 'custom-' + randomUUID(), label: 'Type ' + i }); });
+  bad((t, s) => { s.items.find(row => row.id === 'x').heads[0].value.type = 'custom-" onclick="'; });
+});

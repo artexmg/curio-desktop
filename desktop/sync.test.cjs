@@ -156,3 +156,31 @@ test('last-window flush publishes recent changes without touching a reopened edi
   await check(b);
   assert.equal((await b.load()).items[0].notes,'Window closed');
 });
+
+test('custom type names and card assignments persist through a second device and restart', async t => {
+  const {folder,device} = await setup(t);
+  const mac = await device('mac',[card('episode','Original')]);
+  const pc = await device('pc',[]);
+  await mac.connect(folder);
+  await check(mac);
+  await pc.connect(folder);
+  await check(pc);
+  const data = await mac.load();
+  const id = 'custom-' + randomUUID();
+  data.settings.types = [{id, label:'Podcast'}, {id:'other', label:'Link'}];
+  data.items[0].type = id;
+  await mac.save(data);
+  await check(mac);
+  await check(pc);
+  const received = await pc.load();
+  assert.deepEqual(received, data);
+  received.settings.types[0].label = 'Radio';
+  await pc.save(received);
+  await check(pc);
+  await check(mac);
+  const restarted = await device('mac');
+  assert.deepEqual(await restarted.load(), received);
+  assert.ok(!(await restarted.scan(true)).ready);
+  assert.throws(() => restarted.save({...received, settings:{types:[]}}));
+  assert.deepEqual(await restarted.load(), received);
+});

@@ -7,6 +7,28 @@
   })[c]);
   const cleanTitle = title => String(title || '').trim().slice(0, 80) || 'Shared collection';
   const isImage = data => model.validImage(data) && data.length <= 30000000;
+  const authorKey = 'curio.share.author';
+  const cleanAuthor = value => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+
+  // A chosen nickname belongs to this device, outside the synced library.
+  // Never guess it from an account, an imported file or a previous message.
+  function lastAuthor() {
+    try { return cleanAuthor(root.localStorage.getItem(authorKey)); }
+    catch { return ''; }
+  }
+  function rememberAuthor(value) {
+    try {
+      const author = cleanAuthor(value);
+      if (author) root.localStorage.setItem(authorKey, author);
+      else root.localStorage.removeItem(authorKey);
+    } catch { /* A blocked or full local store must not prevent sharing. */ }
+  }
+  function signature({author, message}) {
+    const name = cleanAuthor(author);
+    const text = typeof message === 'string' ? message.trim().slice(0, 280) : '';
+    return (name ? `<p class="byline">Curated by <bdi>${escape(name)}</bdi></p>` : '') +
+      (text ? `<p class="dedication" dir="auto">${escape(text)}</p>` : '');
+  }
 
   // References dropped into the note stay clickable in the offline page.
   function noteText(text) {
@@ -60,8 +82,9 @@
     .curio-paper header strong{display:flex;align-items:center;gap:5px;font:700 32px/1 Georgia,serif;letter-spacing:-1.5px}
     .curio-paper header b{color:#b76345}
     .curio-paper header small{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#6c7967}
+    .curio-paper .paper-intro{margin:clamp(24px,5cqi,56px) 0}
     .curio-paper h1{font:normal clamp(34px,7cqi,76px)/1.08 Georgia,serif;letter-spacing:-.035em;
-      text-wrap:balance;margin:clamp(24px,5cqi,56px) 0;color:#334733}
+      text-wrap:balance;margin:0;color:#334733}
     .curio-paper section{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
     .curio-paper article{border:1px solid #e1e4d8;border-radius:14px;background:#fffefa;
       overflow:hidden;padding:0 22px 22px;box-shadow:0 4px 14px #243d2706;min-width:0}
@@ -80,6 +103,12 @@
     .curio-paper h2{font:normal 26px/1.2 Georgia,serif;letter-spacing:-.4px;margin:0}
     .curio-paper h2 span{font:18px sans-serif;white-space:nowrap;color:#ad5536}
     .curio-paper p{white-space:pre-wrap;margin:14px 0 0;color:#455a4b}
+    .curio-paper .signature:not(:empty){border-left:3px solid #c87550;padding-left:15px;
+      margin-top:clamp(16px,2.5cqi,26px);max-width:68ch}
+    .curio-paper .byline{margin:0;font-size:14px;color:#61715a}
+    .curio-paper .byline bdi{font-weight:600;color:#334733}
+    .curio-paper .dedication{margin:0;font:italic clamp(19px,2.3cqi,24px)/1.4 Georgia,serif;color:#8f4f34}
+    .curio-paper .byline+.dedication{margin-top:4px}
     .curio-paper .thought{font:italic 18px/1.5 Georgia,serif;color:#8f4f34}
     .curio-paper .topics{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
     .curio-paper .topics span{background:#eef1e7;border-radius:30px;padding:3px 10px;font-size:12px;color:#55634c}
@@ -123,7 +152,10 @@
         <path d="M10 8a4 4 0 0 1 4-4h20a4 4 0 0 1 4 4v36L24 35 10 44Z" fill="#C87550"/>
         <path d="M24 28c-10 0-13-12-4-15 5-2 10 0 10 5 0 4-4 7-10 7" stroke="#FAF3E5" stroke-width="3.5" stroke-linecap="round"/>
       </svg><span>curio<b>.</b></span></strong><small>${total} ${total === 1 ? 'find' : 'finds'}</small></header>
-      <h1>${escape(data.collections[0].name)}</h1>
+      <div class="paper-intro">
+        <h1>${escape(data.collections[0].name)}</h1>
+        <div class="signature">${signature(config)}</div>
+      </div>
       <section>${cards}</section><footer>Collected with Curio.</footer></div>`;
   }
 
@@ -191,6 +223,14 @@
         <div class="share-options">
           <label for="share-title">Collection title</label>
           <input type="text" id="share-title" maxlength="80" value="${escape(cleanTitle(title))}" autofocus>
+          <div class="share-signature">
+            <label for="share-author">Curated by <small>HTML only</small></label>
+            <input type="text" id="share-author" placeholder="Name or nickname" maxlength="80"
+              autocomplete="off" aria-describedby="share-name-hint" value="${escape(lastAuthor())}">
+            <small id="share-name-hint">Curio remembers your name on this device. Clear it to omit the byline.</small>
+            <label for="share-message">Personal message <small>HTML only</small></label>
+            <textarea id="share-message" placeholder="For your curiosity." rows="2" maxlength="280" autocomplete="off"></textarea>
+          </div>
           <label class="share-all"><input type="checkbox" id="share-all">Select all<span id="share-count" aria-live="polite"></span></label>
           <div class="share-list">${items.map((item, i) => `
             <label><input type="checkbox" checked name="card" value="${i}">
@@ -235,8 +275,10 @@
     const lookup = root.curioDesktop?.getSharePreview;
     const previews = new Map(), attempted = new Set();
     let chosen = [], offset = 0, busy = false, job = null, bytes = 0;
+    const author = find('#share-author'), message = find('#share-message');
     const options = () => ({
       title: find('#share-title').value, covers: covers.checked, previews,
+      author: author.value, message: message.value,
       ...Object.fromEntries(Object.keys(fields).map(name => [name, find('input[name=' + name + ']').checked]))
     });
 
@@ -348,6 +390,11 @@
       const heading = preview.querySelector('h1');
       if (heading) heading.textContent = cleanTitle(find('#share-title').value);
     };
+    author.oninput = message.oninput = () => {
+      // Leave the preview images in place while the sender types.
+      const credit = preview.querySelector('.signature');
+      if (credit) credit.innerHTML = signature(options());
+    };
     pages.onclick = event => {
       const button = event.target.closest('button[data-page]');
       if (!button) return;
@@ -362,7 +409,9 @@
         status.textContent = 'Preparing your file…';
         const format = button.dataset.format;
         try {
-          const result = await save(format, exportShare(format, chosen, options()));
+          const config = options();
+          const result = await save(format, exportShare(format, chosen, config));
+          if (format === 'html' && !result.canceled) rememberAuthor(config.author);
           status.textContent = result.canceled ? 'Save canceled.' : format === 'html'
             ? 'Your page is ready to send. Your friend can open it in any browser.'
             : 'Your file is ready to send. Your friend can choose Import a collection in Curio.';
