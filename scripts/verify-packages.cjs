@@ -42,7 +42,8 @@ async function sha256(file) {
       const entry = await extractAsar(absolute, extracted);
       for (const file of files) {
         const expected = await fsp.readFile(path.join(root, file));
-        const actual = asar.extractFile(extracted, file);
+        // ASAR walks nested directories using the host's path separator.
+        const actual = asar.extractFile(extracted, path.normalize(file));
         if (file === 'package.json') {
           // electron-builder intentionally strips development/build configuration.
           const sourcePackage = JSON.parse(expected.toString());
