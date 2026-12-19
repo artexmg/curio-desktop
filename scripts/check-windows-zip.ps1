@@ -11,6 +11,11 @@ if (!(Test-Path $exe) -or !(Test-Path (Join-Path $folder 'resources/app.asar')))
 $installers = Get-ChildItem -LiteralPath $folder -File -Recurse -Filter '*.exe' | Where-Object { $_.Name -match 'setup|uninstall' }
 if ($installers) { throw 'Unexpected installer in Windows ZIP' }
 
+$helper = Join-Path $folder 'resources/MimatiShare.exe'
+if (!(Test-Path -LiteralPath $helper)) { throw 'Missing Windows Share helper' }
+$test = Start-Process -FilePath $helper -ArgumentList '--self-test' -Wait -PassThru
+if ($test.ExitCode -ne 0) { throw 'Packaged Windows Share helper failed its self-test' }
+
 function Test-MimatiLaunch {
   $app = Start-Process -FilePath $exe -PassThru
   try {

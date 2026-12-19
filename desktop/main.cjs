@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, ShareMenu } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
@@ -9,11 +9,13 @@ const { createSource } = require('./update-source.cjs');
 const { createUpdater } = require('./updater.cjs');
 const { createSync, syncFolder } = require('./sync.cjs');
 const { claimProfile } = require('./profile.cjs');
+const { createSharing, validateShareFile } = require('./share-system.cjs');
 
 const indexPath = path.resolve(__dirname, '../dist/index.html');
 const indexUrl = pathToFileURL(indexPath).href;
 let mainWindow;
 let store;
+let sharing;
 let pendingCapture = null;
 let metadataInFlight = 0;
 let updater;
@@ -76,12 +78,17 @@ function registerHandlers() {
     syncing = task.catch(() => {});
     return task;
   });
+  ipcMain.handle('curio:share-native', (event, output) => {
+    assertSender(event);
+    return sharing.native(mainWindow, output);
+  });
+  ipcMain.handle('curio:share-compose', (event, output) => {
+    assertSender(event);
+    return sharing.compose(mainWindow, output);
+  });
   ipcMain.handle('curio:share', async (event, {format, content}) => {
     assertSender(event);
-    if (!['html','json'].includes(format) || typeof content !== 'string' || Buffer.byteLength(content) > 250*1024*1024) {
-      throw Error('Invalid share file.');
-    }
-    if (format === 'json') validateLibrary(JSON.parse(content));
+    validateShareFile(format, content);
     const result = await dialog.showSaveDialog(mainWindow, {
       title:'Save a copy to share', defaultPath:'Mimati-share.' + format,
       filters:[{name:format === 'html' ? 'Web page' : 'Mimati collection', extensions:[format]}]
@@ -192,6 +199,11 @@ else {
   app.on('open-url', (event, url) => { event.preventDefault(); capture(url); });
   app.whenReady().then(() => {
     const directory = app.getPath('userData');
+    sharing = createSharing({
+      directory, platform:process.platform, ShareMenu, shell,
+      helper:app.isPackaged ? path.join(process.resourcesPath, 'MimatiShare.exe')
+        : path.resolve(__dirname, '../windows-share/out/MimatiShare.exe')
+    });
     store = createSync({directory, store:createLibraryStore(path.join(directory, 'curio-library.json'))});
     updater = createUpdater({
       directory, version,
@@ -229,7 +241,7 @@ else {
       await store.wait();
     };
     updater.prepareQuit();
-    drain()
+    Promise.all([drain(), sharing.dispose()])
       .catch(() => { console.error('Could not finish saving Mimati before quitting.'); })
       .finally(() => {
         // Electron resets its quitting flag after the cancelled event returns.

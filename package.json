@@ -14,7 +14,7 @@
     "check": "node scripts/check.cjs",
     "desktop:mac": "electron-builder --mac zip --arm64 --publish never",
     "desktop:mac:installer": "electron-builder --mac dmg --arm64 --publish never",
-    "desktop:windows": "electron-builder --win zip --x64 --publish never",
+    "desktop:windows": "node windows-share/build.cjs && electron-builder --win zip --x64 --publish never",
     "desktop:linux": "electron-builder --linux dir --x64 --publish never"
   },
   "devDependencies": {
@@ -41,7 +41,13 @@
       "artifactName": "Curio-Mac-Apple-Silicon.${ext}",
       "sign": false
     },
-    "win": { "executableName": "Curio", "icon": "desktop/icon.ico", "artifactName": "Curio-Windows-x64.${ext}", "target": [{ "target": "zip", "arch": ["x64"] }] },
+    "win": {
+      "executableName": "Curio",
+      "icon": "desktop/icon.ico",
+      "extraResources": [{ "from": "windows-share/out/MimatiShare.exe", "to": "MimatiShare.exe" }],
+      "artifactName": "Curio-Windows-x64.${ext}",
+      "target": [{ "target": "zip", "arch": ["x64"] }]
+    },
     "artifactName": "Curio-${version}-${os}-${arch}.${ext}"
   }
 }

@@ -28,3 +28,4 @@ Mimati-*.json
 
 # Hosting-specific configuration
 .openai/
+windows-share/out/

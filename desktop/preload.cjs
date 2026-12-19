@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld('curioDesktop', Object.freeze({
   getSharePreview: (url, cover) => ipcRenderer.invoke('curio:share-preview', url, cover),
   sync: action => ipcRenderer.invoke('curio:sync', action),
   saveShare: output => ipcRenderer.invoke('curio:share', output),
+  ...(['darwin', 'win32'].includes(process.platform) ? {
+    shareNative: output => ipcRenderer.invoke('curio:share-native', output)
+  } : {}),
+  composeShare: output => ipcRenderer.invoke('curio:share-compose', output),
   updates: action => ipcRenderer.invoke('curio:updates', action),
   onUpdate: callback => {
     const listener = (_event, state) => callback(state);
