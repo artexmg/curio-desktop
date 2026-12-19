@@ -93,13 +93,24 @@ Renaming a type changes its label everywhere. Removing one moves its cards to th
 1. Choose **Share** on a card, **Share collection** in a collection or **Share results** after filtering. Cards appear in the order you see. Use **Manual order** to arrange them first.
 2. Review the checked cards. Give the page a title and optionally add your name and a **Personal message**. Mimati remembers the last name you shared or saved on this device. Clear it to omit your byline. The message starts blank each time.
 3. Choose what to include and check the [reader preview](images/sharing.png).
-4. Click **Share…**. Mimati prepares one HTML file and opens the system share menu. Choose an app and recipient to finish. There’s no need to save it first. If your app or browser can’t share an HTML attachment, use **Save a copy** and attach it yourself.
+4. Choose how to send the HTML page. You can start with an open chat, a new email or the system share menu.
+
+| Where it’s going | How to share |
+| --- | --- |
+| WhatsApp, Telegram, Slack or another chat | Once the page is ready, drag **Drag to share** or the reader preview into the conversation. Drop it as a document and review it before sending. Even if the preview spans several pages, you get one file with all checked cards. |
+| Email with an inline preview | Choose **Email**, review the message and click **Open draft** on Mac or **Open in Outlook** for classic Outlook on Windows. Check that the message and attachment appear, add recipients and send from your mail app. |
+| Gmail, new Outlook or another mail app | In **Email**, choose **Copy preview** and paste into the message body. Drag the filename below the preview into the same draft to attach the collection. If dragging is unavailable, choose **Save a copy** and attach the saved page. |
+| A system share target | Click **Share…** and choose a recipient in an available app. Apps decide which file types they accept. If Mail opens with just the attachment, go back and use Mimati’s **Email** button. |
+
+The [email preview](images/email.png) includes your byline and message when provided, plus up to three clickable finds. If selected, a short note and up to three tags appear per find. The complete notes, tags, covers and clippings you chose travel in the attached page. Your mail app may change the formatting or restrict HTML attachments. **Copy preview** puts the message on your clipboard. You still need to attach the file.
 
 **Titles and full URLs always travel with your page.** Check for private addresses or access codes. **Notes**, **Tags** and **Image clippings** start off. Notes includes both parts of an older save. Image files can contain metadata such as location.
 
 **Cover previews** starts on. The page includes small copies of available covers, including uploaded images. Mimati may retrieve a linked cover from its image host. **Find website previews** contacts selected sites with missing covers. Missing or blocked images and covers beyond the 32 MB thumbnail budget get built-in illustrations. Uncheck **Cover previews** to omit them all.
 
 The [finished page](images/reader.png) has no scripts and opens offline in a browser. Your friend needs an internet connection to visit the original sites. The page is a snapshot. Future changes stay in your library unless you share another copy.
+
+Mimati prepares a temporary HTML file on your device. Keep Mimati open until the receiving app finishes attaching it. If you need the file later, choose **Save a copy**.
 
 ## Receive a shared page
 

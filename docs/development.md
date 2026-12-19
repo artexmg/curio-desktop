@@ -17,6 +17,7 @@ The first install downloads Electron. Use a test library when developing. Runnin
 | --- | --- |
 | [dist](../dist/) | Maintained frontend source, including the library model, editor, tag filters, drag and drop, sharing and sync controls |
 | [desktop](../desktop/) | Electron main process, preload bridge, storage, metadata fetching, sync and updates |
+| [mac-mail](../mac-mail/), [windows-mail](../windows-mail/), [windows-share](../windows-share/) | Native email drafts and the Windows share menu |
 | [extension-preview](../extension-preview/) | One-click capture for Chrome and Edge |
 | [extension](../extension/) | Alternate review popup and optional self-hosted web destination |
 | [share](../share/) | Standalone browser tool for creating share files from an exported backup |
@@ -40,6 +41,8 @@ npm run test:desktop
 
 The Electron test uses a disposable profile and a graphical desktop. It exercises the library views, ordering, editing, deletion, types, appearance, folder sync, About, bookmark imports and browser handoffs. It intercepts native sharing before any attachment reaches another app. It reopens the actual saved HTML offline and checks dropped files, preview cancellation, import order, URL overlap, duplicate detection and the file picker.
 
+The test also reads the real staged files at the drag and draft handoffs and compares them with the saved page. It intercepts clipboard writes and simulates an unavailable mail client. For a manual check, use a fictional collection, drag it into a chat that accepts documents and inspect an unsent draft. Check the greeting, links, optional notes and attached page. Discard the draft. Formatting and attachment policies depend on the receiving app.
+
 ### Regenerate the walkthrough
 
 After changing the bundled illustrations in `dist/assets/`, run `node scripts/build-share-art.cjs` to refresh the offline reader artwork before taking screenshots.
@@ -59,6 +62,10 @@ After editing the primary SVG, run `node scripts/build-icons.cjs` with Inkscape 
 ## Sharing and import
 
 [The app](../dist/share.js) and [standalone tool](../share/Curio-Share.html) emit a script-free page with `data-mimati-collection="1"` and a card count on the main element. The visible title, signature, cards, notes, tags, covers and clippings carry field markers. The page contains no second copy of a backup. Do not serialize original library records. Preserve the order of checked cards.
+
+[Delivery](../dist/delivery.js) stages the full selection after the covers settle. Each content edit invalidates the previous drag immediately. The renderer receives a window-bound token, while [the main process](../desktop/share-system.cjs) owns the path, drag icon and temporary files in the profile’s `share-drafts` directory. Unused copies are discarded on cancellation. Used files have a five-minute grace period after a drag or handoff. Cleanup also runs at shutdown and on the next launch.
+
+[The email formatter](../dist/mail-preview.js) renders the selected title, byline, dedication, count and up to three cards as escaped HTML and plain text. The main process regenerates both from these fields for the clipboard and [draft helper](../desktop/mail.cjs). It passes the subject, preview and staged HTML path over standard input to a fixed executable with `--draft`. The helpers never set recipients or send mail. Mac uses AppKit’s compose-email service with an attributed string and a file URL. Windows opens a classic Outlook draft with an HTML body and a by-value attachment. The manual fallback copies the preview on request and leaves the file ready to drag.
 
 [The importer](../dist/collection-page.js) reads an inert template. It extracts bounded text, HTTP(S) destinations, bundled art identifiers and embedded raster images. It never inserts the sender’s markup into the app. The two older v0.3.0 layouts are recognized separately. A generic bookmark file is accepted only through the picker.
 
@@ -89,7 +96,9 @@ Run the appropriate commands on the target operating system.
 | Apple silicon | `npm run desktop:mac:installer` | `npm run desktop:mac` |
 | Windows x64 | ZIP only | `npm run desktop:windows` |
 
-Windows builds need the Visual Studio **Desktop development with C++** workload and Windows SDK. Run `node windows-share/build.cjs` once for a source run on Windows. The ZIP build runs that command automatically, including a self-test. It packages the helper as `resources/MimatiShare.exe`.
+For email drafts when running from source on Apple silicon, run `node mac-mail/build.cjs` with the Swift compiler and macOS SDK available through `xcrun`. Both Mac package commands build and sign `Contents/MacOS/MimatiMail` automatically. Its self-test checks a formatted link and the file URL.
+
+Windows builds need the Visual Studio **Desktop development with C++** workload, Windows SDK and .NET Framework 4.x compiler. For a source run, build both helpers with `node windows-share/build.cjs` and `node windows-mail/build.cjs`. The ZIP build runs both automatically and packages `resources/MimatiShare.exe` and `resources/MimatiMail.exe`. The mail self-test uses a fake Outlook object. The workflows run the packaged helpers’ self-tests without contacting a mail app.
 
 Electron’s ShareMenu on Mac and the WinRT helper on Windows receive a single temporary HTML attachment. Windows passes only `--file` on the command line and the file path over standard input. Mimati removes temporary copies five minutes after the picker closes, at shutdown or on the next launch. Picker success means the system opened the menu. Delivery to a particular service depends on the installed apps and their accepted attachment types.
 

@@ -54,9 +54,13 @@ Give the Resolve and Blender cards the same **Short film** tag. Each can carry a
 
 Choose **Share results** and name the selection *Light after dusk*. Add a name under **Curated by** and a short message for your friend. Review the cards and choose whether to include notes, tags and clippings. Titles and full URLs always travel with the file.
 
-Click **Share…** to send one HTML page through your computer’s share menu. You can skip saving it first. If your preferred app doesn’t accept HTML through the menu, choose **Save a copy** and attach the file yourself.
+Have a chat open? Grab **Drag to share** or the reader preview and drop it into WhatsApp, Telegram, Slack or another app that accepts HTML documents. Your friend gets one complete page. You can skip saving it first.
 
 ![The sharing dialog with two selected cards and a personal message in the reader preview.](docs/images/sharing.png)
+
+Choose **Email** for a [preview your friend can read in the message](docs/images/email.png). The first three finds are clickable and the full collection travels as an HTML attachment. Open a draft on Mac or in classic Outlook on Windows. For Gmail and other mail apps, choose **Copy preview**, paste it into the message and drag in the attachment.
+
+**Share…** opens your computer’s usual share menu. **Save a copy** keeps the same file on your computer. [See all sharing options](docs/guide.md#share-a-copy).
 
 ### One file, two ways to enjoy it
 
