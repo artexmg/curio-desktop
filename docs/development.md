@@ -38,7 +38,7 @@ npm run check
 npm run test:desktop
 ```
 
-The Electron test requires a graphical desktop. It verifies manual ordering, date updates, old notes, deletion and appearance preferences. It intercepts Mail and WhatsApp drafts before they leave Electron. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises all four views, type creation, link drops, editing, favorites, HTML attribution, JSON privacy, tag filtering, folder sync and disconnect. It also checks the About menu, the shared page's GitHub link and bookmark imports.
+The Electron test uses a disposable profile and a graphical desktop. It exercises the library views, ordering, editing, deletion, types, appearance, folder sync, About, bookmark imports and browser handoffs. It intercepts native sharing before any attachment reaches another app. It reopens the actual saved HTML offline and checks dropped files, preview cancellation, import order, URL overlap, duplicate detection and the file picker.
 
 ### Regenerate the walkthrough
 
@@ -48,13 +48,21 @@ After changing the bundled illustrations in `dist/assets/`, run `node scripts/bu
 npx electron scripts/readme-screens.cjs
 ```
 
-The [capture script](../scripts/readme-screens.cjs) creates a temporary profile using bundled illustrations and fictional notes. It writes the screenshots in [images](images/) and exports the matching [sample collection](examples/light-after-dusk.json) and [reader page](examples/light-after-dusk.html) through Mimati's own sharing code. Review the results before committing them. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
+The [capture script](../scripts/readme-screens.cjs) creates a temporary profile with bundled illustrations and fictional notes. It exports the [sample HTML](examples/light-after-dusk.html), opens the same file offline and previews its import. Review the resulting [screenshots](images/) before committing. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
 
 ### Change the theme or icon
 
 The two palettes live in `dist/themes.css`. A small script in `dist/theme.js` reads the device preference before the first paint. Both the reader styles in `dist/share.js` and the standalone sharing utility have self-contained palettes so offline HTML files need no app assets.
 
 After editing the primary SVG, run `node scripts/build-icons.cjs` with Inkscape on your path. It regenerates the Mac, Windows and browser icons. Use the Amate SVG for in-app surfaces only.
+
+## Sharing and import
+
+[The app](../dist/share.js) and [standalone tool](../share/Curio-Share.html) emit a script-free page with `data-mimati-collection="1"` and a card count on the main element. The visible title, signature, cards, notes, tags, covers and clippings carry field markers. The page contains no second copy of a backup. Do not serialize original library records. Preserve the order of checked cards.
+
+[The importer](../dist/collection-page.js) reads an inert template. It extracts bounded text, HTTP(S) destinations, bundled art identifiers and embedded raster images. It never inserts the sender’s markup into the app. The two older v0.3.0 layouts are recognized separately. A generic bookmark file is accepted only through the picker.
+
+After confirmation, a received collection gets fresh local IDs and independent cards even when the recipient already saved the URL. Its optional `shared` field stores author, message and a SHA-256 fingerprint of the parsed fields in order. The fingerprint identifies duplicate imports regardless of filename or theme. It does not authenticate the sender. Initial save times preserve the sequence, then the local manual order can be changed. Sync groups received collections by fingerprint and normal collections by name. Update all devices to 0.4.0 or later before syncing received collections because earlier clients reject the extra collection fields.
 
 ## Data and capture
 
@@ -83,7 +91,7 @@ Run the appropriate commands on the target operating system.
 
 Windows builds need the Visual Studio **Desktop development with C++** workload and Windows SDK. Run `node windows-share/build.cjs` once for a source run on Windows. The ZIP build runs that command automatically, including a self-test. It packages the helper as `resources/MimatiShare.exe`.
 
-The Mac share menu uses Electron’s ShareMenu. Windows uses a short-lived WinRT helper. Only the sharing mode goes on its command line. The payload travels over standard input. Both receive generated file paths for HTML or JSON. Mimati removes its temporary attachment copies five minutes after the picker closes, at shutdown or on the next launch. Message shortcuts receive selected URLs only. Verify the installed target apps manually with a disposable link before sending personal data.
+Electron’s ShareMenu on Mac and the WinRT helper on Windows receive a single temporary HTML attachment. Windows passes only `--file` on the command line and the file path over standard input. Mimati removes temporary copies five minutes after the picker closes, at shutdown or on the next launch. Picker success means the system opened the menu. Delivery to a particular service depends on the installed apps and their accepted attachment types.
 
 Builds appear under `release/`. Keep the complete extracted Windows folder together. On Mac, move Mimati.app to Applications. The [Desktop builds workflow](../.github/workflows/desktop-build.yml) can also build ZIPs manually without publishing a release.
 

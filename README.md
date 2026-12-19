@@ -52,22 +52,23 @@ Give the Resolve and Blender cards the same **Short film** tag. Each can carry a
 
 ### 3. Send the idea to a friend
 
-Choose **Share results** and name the selection *Light after dusk*. Click **Share…** to open the [sharing options](docs/images/send.png). Send just the links through your computer’s share menu, WhatsApp or Mail. You can also share or save an **HTML page** for a browser or a **Mimati JSON file** your friend can import.
+Choose **Share results** and name the selection *Light after dusk*. Add a name under **Curated by** and a short message for your friend. Review the cards and choose whether to include notes, tags and clippings. Titles and full URLs always travel with the file.
 
-Your friend can read the page offline. If they want a library of their own, **Get Mimati on GitHub** at the bottom brings them here for downloads.
+Click **Share…** to send one HTML page through your computer’s share menu. You can skip saving it first. If your preferred app doesn’t accept HTML through the menu, choose **Save a copy** and attach the file yourself.
 
-Add your name or nickname under **Curated by** and a short message for your friend. The preview shows how they'll appear on the HTML page.
+![The sharing dialog with two selected cards and a personal message in the reader preview.](docs/images/sharing.png)
 
-HTML includes clickable cover thumbnails by default. **Find website previews** looks up missing images, and Mimati fills any gaps with illustrations. You can turn off covers and choose whether to include notes, tags and clippings. Titles and full URLs always travel with the file.
+### One file, two ways to enjoy it
 
-![The sharing dialog showing the selected cards, optional fields and a preview of Light after dusk as the reader will see it.](docs/images/sharing.png)
+Your friend can **open the page in a browser** to read it offline, even without Mimati. The original links open when they’re online. The **Get Mimati** button at the bottom brings them here.
 
-### Try the example
+They can also **drop the page into Mimati** and choose **Add to my library**. The new collection keeps your arrangement, byline, message and the details you chose to share. If they already saved a link, their own notes stay on their original card. Dropping the same page again opens the existing collection after confirmation.
 
-[See the finished page](docs/images/reader.png) or try it yourself. Choose **Download raw file** on either GitHub file page below.
+<p align="center">
+  <img src="docs/images/receive.png" width="530" alt="A preview of Light after dusk with its two cards, curator, dedication and Add to my library button.">
+</p>
 
-- [light-after-dusk.html](docs/examples/light-after-dusk.html) opens in a browser. See the two cards exactly as a friend would receive them.
-- [light-after-dusk.json](docs/examples/light-after-dusk.json) adds the cards to Mimati. Choose **On this device → Import a collection** and select the file. Mimati skips links you already have.
+Try [light-after-dusk.html](docs/examples/light-after-dusk.html). Choose **Download raw file** on GitHub, then open it in a browser or drop it into Mimati 0.4.0 or later. You can also [see the finished page](docs/images/reader.png).
 
 ## A few other ways to use Mimati
 
@@ -80,6 +81,8 @@ HTML includes clickable cover thumbnails by default. **Find website previews** l
 ## Where your library lives
 
 Mimati works locally without a Mimati account. Notes and saved images are available offline. Links still point to the original sites. Export a JSON backup whenever you like.
+
+**If you use sync, update all connected computers to 0.4.0 or later before importing shared pages.** Earlier versions cannot sync the new collection details.
 
 For a second computer, choose **Sync devices** and connect a private OneDrive, Dropbox or network folder. Use the same folder on your other Mac or PC. Everyone with access to that folder can read the whole library, including archived cards. Send a share file when you only want someone to see a selection.
 

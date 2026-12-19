@@ -90,32 +90,30 @@ Renaming a type changes its label everywhere. Removing one moves its cards to th
 
 ## Share a copy
 
-Choose **Share** on one card, **Share collection** in a collection, or **Share results** after filtering. Review the checked cards, give the copy a title and inspect the reader preview.
+1. Choose **Share** on a card, **Share collection** in a collection or **Share results** after filtering. Cards appear in the order you see. Use **Manual order** to arrange them first.
+2. Review the checked cards. Give the page a title and optionally add your name and a **Personal message**. Mimati remembers the last name you shared or saved on this device. Clear it to omit your byline. The message starts blank each time.
+3. Choose what to include and check the [reader preview](images/sharing.png).
+4. Click **Share…**. Mimati prepares one HTML file and opens the system share menu. Choose an app and recipient to finish. There’s no need to save it first. If your app or browser can’t share an HTML attachment, use **Save a copy** and attach it yourself.
 
-For an HTML page, enter a name or nickname under **Curated by**. Add a **Personal message** such as *For your curiosity.* Both appear just below the title in the preview. Mimati remembers the last name you used with **Save HTML page** on this device. Clear the name and save an HTML page to forget it. Messages start blank each time. Neither field goes into a Mimati JSON file.
+**Titles and full URLs always travel with your page.** Check for private addresses or access codes. **Notes**, **Tags** and **Image clippings** start off. Notes includes both parts of an older save. Image files can contain metadata such as location.
 
-**Card titles and full URLs always go with the file.** Check for private addresses and access codes. Notes, tags and image clippings are opt-in. **Notes** includes both parts of an older save.
+**Cover previews** starts on. The page includes small copies of available covers, including uploaded images. Mimati may retrieve a linked cover from its image host. **Find website previews** contacts selected sites with missing covers. Missing or blocked images and covers beyond the 32 MB thumbnail budget get built-in illustrations. Uncheck **Cover previews** to omit them all.
 
-**HTML cover previews** starts on. It embeds a thumbnail of each card cover, including covers you uploaded. Uncheck it for a text-only layout. Mimati may retrieve a linked cover from its image host. To request missing images from the selected sites, choose **Find website previews** in the desktop app. Review the result before saving. The lookup leaves your original library unchanged.
+The [finished page](images/reader.png) has no scripts and opens offline in a browser. Your friend needs an internet connection to visit the original sites. The page is a snapshot. Future changes stay in your library unless you share another copy.
 
-Mimati uses built-in illustrations for missing or blocked images and when the 32 MB thumbnail budget runs out. Your friend can view the images offline. Re-export older HTML files to add previews. The **Image clippings** option also includes original saved covers in Mimati JSON. Original files can contain embedded metadata.
+## Receive a shared page
 
-- **Save HTML page** creates a standalone page with no scripts. Your friend can read it offline. **Get Mimati on GitHub** at the bottom opens the official repository with Mac and Windows downloads. Export an older page again to include this link.
-- **Save Mimati JSON** creates a collection your friend can add through **On this device → Import a collection**. Mimati skips links already in the receiving library.
+**If you use sync, update all connected computers to 0.4.0 or later before adding a shared page.** Older versions cannot read the new details in the sync folder.
 
-### Send directly from Mimati
+1. Save the received HTML attachment to your computer. Drag it onto the Mimati library, or choose **On this device → Import a collection** and select the file.
+2. Review the collection title, curator, message and counts. Image counts refer to clippings, separate from the cover thumbnails. **Cancel** leaves the library untouched.
+3. Choose **Add to my library**. The collection opens in **Manual order** with the sender’s arrangement. The byline and message stay with it.
 
-Choose **Share…** at the bottom of the preview. Select how much to share.
+[See the import preview](images/receive.png) · [Try the sample page](examples/light-after-dusk.html)
 
-- **Share link…** or **Share links…** opens the Mac or Windows share menu with only the selected URLs. Choose Messages or another installed app where available. You choose the recipient and decide when to send.
-- **WhatsApp** and **Mail** open a draft in the corresponding app on your computer. If an app is missing or the list is too long, use **Copy links** and paste them into your message.
-- **HTML page** and **Mimati JSON** open the system menu with a file using your selections above. Some apps only accept links or certain file types. If your preferred app is missing, save the file and attach it yourself.
+If you already have one of the links, Mimati gives the received card its own copy. Your notes and favorites stay on your original. A second collection with the same title gets a suffix like “(2)”. If you add the very same page again, even under a different filename, choose **Open collection** to return to the existing copy with your edits intact.
 
-[See the desktop sharing options](images/send.png)
-
-The browser preview offers system sharing where the browser supports it. Your later edits stay in your library. To share a revised version, send another copy.
-
-[See an example page with a personal message and the GitHub link](images/reader.png)
+Mimati can also read pages created by v0.3.0. Only details actually present on the page can be recovered. Use the file picker for browser bookmark exports or older JSON files.
 
 ## Sync devices
 
@@ -139,7 +137,7 @@ Mimati saves a recovery copy named `curio-before-sync-*.json` beside the local l
 
 Choose **On this device → Export my collection** to save a complete portable JSON backup. Make a separate backup periodically, especially before a large import. Synced deletions reach your other computers too.
 
-**Import a collection** accepts Mimati and Curio JSON and browser bookmark HTML. Import merges new URLs and keeps existing saves unchanged. If you need to recover older versions of existing cards, preserve the original backup before comparing them.
+**Import a collection** accepts shared Mimati pages, Mimati and Curio JSON backups, and browser bookmark HTML. Ordinary bookmark and backup imports merge new URLs and keep existing saves unchanged. Restoring a backup also preserves the independent cards in received collections. If you need to recover older versions of existing cards, preserve the original backup before comparing them.
 
 | Platform | Local library |
 | --- | --- |
