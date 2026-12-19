@@ -13,7 +13,7 @@
   <p><a href="docs/guide.md">Getting started</a> &nbsp; · &nbsp; <a href="extension-preview/README.md">Chrome &amp; Edge clipper</a> &nbsp; · &nbsp; <a href="https://github.com/artexmg/mimati/releases/latest">Release notes and checksums</a></p>
 </div>
 
-**Mimati is the new name for Curio.** This branch includes the new themes. The download links point to the latest published version, which may still say Curio. Both versions use the same library.
+**Curio is now Mimati.** If you already use Curio, download Mimati once from this page and quit Curio before opening it. Mimati uses your existing library and sync folder. The downloads and Windows executable keep their original Curio filenames.
 
 **Already using Curio on Windows?** [Read the migration steps](docs/guide.md#moving-from-an-early-build) before switching. Windows updates now use notifications and a ZIP.
 

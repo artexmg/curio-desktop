@@ -4,7 +4,7 @@
 
 ## Install and open
 
-Mimati was previously called Curio. The library folder, Windows executable, clipper links and download filenames still use the original name. Check the release notes to see which version is available. Each download includes Electron. If you have an earlier version, see [Moving from an early build](#moving-from-an-early-build) first.
+Mimati was previously called Curio. The library folder, Windows executable, clipper links and download filenames still use the original name. If you use Curio, download Mimati manually the first time. The old app may no longer find updates after the repository rename. Mimati opens your existing library. Each download includes Electron. If you have an earlier version, see [Moving from an early build](#moving-from-an-early-build) first.
 
 | Computer | Download | First launch |
 | --- | --- | --- |
