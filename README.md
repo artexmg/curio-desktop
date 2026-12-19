@@ -5,12 +5,12 @@
   <p><strong>Save the link. Remember why.</strong></p>
   <p>A visual library for the articles, videos, recipes and projects you want to come back to.<br>Keep notes and screenshots beside each link, right on your computer.</p>
   <p>
-    <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64.zip">Windows x64 ZIP</a></strong>
+    <strong><a href="https://github.com/artexmg/mimati/releases/latest/download/Curio-Windows-x64.zip">Windows x64 ZIP</a></strong>
     &nbsp; · &nbsp;
-    <strong><a href="https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Mac-Apple-Silicon.dmg">Download for Mac with Apple silicon</a></strong>
+    <strong><a href="https://github.com/artexmg/mimati/releases/latest/download/Curio-Mac-Apple-Silicon.dmg">Download for Mac with Apple silicon</a></strong>
   </p>
   <p><em>On Windows, extract the whole ZIP and open Curio.exe. No GitHub account required.</em></p>
-  <p><a href="docs/guide.md">Getting started</a> &nbsp; · &nbsp; <a href="extension-preview/README.md">Chrome &amp; Edge clipper</a> &nbsp; · &nbsp; <a href="https://github.com/artexmg/curio-desktop/releases/latest">Release notes and checksums</a></p>
+  <p><a href="docs/guide.md">Getting started</a> &nbsp; · &nbsp; <a href="extension-preview/README.md">Chrome &amp; Edge clipper</a> &nbsp; · &nbsp; <a href="https://github.com/artexmg/mimati/releases/latest">Release notes and checksums</a></p>
 </div>
 
 **Mimati is the new name for Curio.** This branch includes the new themes. The download links point to the latest published version, which may still say Curio. Both versions use the same library.

@@ -1,6 +1,6 @@
 # Using Mimati
 
-[Back to Mimati](../README.md) · [Download the latest release](https://github.com/artexmg/curio-desktop/releases/latest) · [Developer guide](development.md)
+[Back to Mimati](../README.md) · [Download the latest release](https://github.com/artexmg/mimati/releases/latest) · [Developer guide](development.md)
 
 ## Install and open
 
@@ -8,14 +8,14 @@ Mimati was previously called Curio. The library folder, Windows executable, clip
 
 | Computer | Download | First launch |
 | --- | --- | --- |
-| Windows x64 | [Curio-Windows-x64.zip](https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Windows-x64.zip) | Choose **Extract All** into a new folder you plan to keep. Open **Curio.exe** in that folder. Keep the whole folder together. |
-| Mac with Apple silicon | [Curio-Mac-Apple-Silicon.dmg](https://github.com/artexmg/curio-desktop/releases/latest/download/Curio-Mac-Apple-Silicon.dmg) | Open the disk image, drag Mimati to Applications and launch it there. |
+| Windows x64 | [Curio-Windows-x64.zip](https://github.com/artexmg/mimati/releases/latest/download/Curio-Windows-x64.zip) | Choose **Extract All** into a new folder you plan to keep. Open **Curio.exe** in that folder. Keep the whole folder together. |
+| Mac with Apple silicon | [Curio-Mac-Apple-Silicon.dmg](https://github.com/artexmg/mimati/releases/latest/download/Curio-Mac-Apple-Silicon.dmg) | Open the disk image, drag Mimati to Applications and launch it there. |
 
-The Windows app is unsigned. The Mac build has an ad hoc signature and lacks Apple notarization. You may see an operating system warning. The [release page](https://github.com/artexmg/curio-desktop/releases/latest) includes SHA-256 checksums.
+The Windows app is unsigned. The Mac build has an ad hoc signature and lacks Apple notarization. You may see an operating system warning. The [release page](https://github.com/artexmg/mimati/releases/latest) includes SHA-256 checksums.
 
 Mimati opens with six examples. **Start my collection** removes untouched example cards after confirmation. Your own cards and edited examples stay. If you previously used the browser preview, export a JSON backup there and import it here.
 
-Choose **On this device → About Mimati** to check your version, see the Artlabs credit and open the [official GitHub repository](https://github.com/artexmg/curio-desktop), this guide or the latest release. On Mac, you can also choose **Mimati → About Mimati**. On Windows, press **Alt** to show the menu bar, then choose **Help → About Mimati**.
+Choose **On this device → About Mimati** to check your version, see the Artlabs credit and open the [official GitHub repository](https://github.com/artexmg/mimati), this guide or the latest release. On Mac, you can also choose **Mimati → About Mimati**. On Windows, press **Alt** to show the menu bar, then choose **Help → About Mimati**.
 
 ![About Mimati with the Artlabs credit, version and links to GitHub, the guide and the latest release.](images/about.png)
 
@@ -126,7 +126,7 @@ The interface supports 20,000 cards and 500 collections within 180 MB. Desktop s
 
 ## Updates
 
-On Windows, choose **On this device → Update notifications → Turn on notifications**. Mimati checks GitHub for new releases and links to the [download page](https://github.com/artexmg/curio-desktop/releases/latest). Download the ZIP yourself. Close Mimati, extract the new version to a fresh folder and open **Curio.exe** from there. Update any shortcuts you made. Quitting this version never starts an installer.
+On Windows, choose **On this device → Update notifications → Turn on notifications**. Mimati checks GitHub for new releases and links to the [download page](https://github.com/artexmg/mimati/releases/latest). Download the ZIP yourself. Close Mimati, extract the new version to a fresh folder and open **Curio.exe** from there. Update any shortcuts you made. Quitting this version never starts an installer.
 
 On Mac, choose **On this device → Automatic updates → Turn on automatic updates**. Mimati downloads the new disk image and verifies its size and SHA-256 digest. Choose **Open installer**, quit Mimati and drag the new copy into Applications.
 

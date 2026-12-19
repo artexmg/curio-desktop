@@ -99,7 +99,7 @@ test('default sharing strips private text, images, source IDs, flags, timestamps
 });
 
 test('both HTML readers link to the official project once in the footer, outside the saved cards', () => {
-  const repo = 'https://github.com/artexmg/curio-desktop';
+  const repo = 'https://github.com/artexmg/mimati';
   const logo = fs.readFileSync(path.join(__dirname, '../dist/assets/logo.svg'), 'utf8').trim().replace(/>\s+</g, '><');
   assert.equal(M.PROJECT_URL, repo);
   const sample = share.sharedData(share.SAMPLE, new Set([0, 1]), options);

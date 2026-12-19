@@ -110,6 +110,6 @@ function createDemo(){
  return {version:1,collections,items:rows.map((r,n)=>({id:r[0],title:r[1],url:r[2],type:r[3],collectionId:r[4],cover:'assets/'+r[5]+'.svg',why:r[6],tags:r[7],favorite:r[8],notes:r[9],description:'',images:[],demo:true,archived:false,createdAt:now-n*86400000,updatedAt:now-n*86400000})),settings:{demoDismissed:false}};
 }
 root.CurioModel={
- PROJECT_URL:'https://github.com/artexmg/curio-desktop',
+ PROJECT_URL:'https://github.com/artexmg/mimati',
  TYPES,DEFAULT_TYPES,TYPE_LIMIT,normalizeTypes,typeList,typeOrDefault,withTypes,uid,safeUrl,domain,inferType,youtubeId,defaultTitle,tags,validImage,validCover,normalizeLibrary,mergeLibraries,filterItems,createDemo};
 })(globalThis);

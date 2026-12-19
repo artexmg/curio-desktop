@@ -178,7 +178,7 @@ async function photograph(web) {
   web.debugger.attach('1.3');
   await resize(1080, 660);
   assert.equal(await run('document.querySelectorAll(".card-visual svg").length'), 2);
-  assert.equal(await run('document.querySelector("footer a").href'), 'https://github.com/artexmg/curio-desktop');
+  assert.equal(await run('document.querySelector("footer a").href'), 'https://github.com/artexmg/mimati');
   await resize(1080, await run('Math.ceil(document.body.getBoundingClientRect().height)'));
   await capture('reader');
   web.debugger.detach();

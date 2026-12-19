@@ -134,7 +134,7 @@ function reader(data,editable=false){
   '<div class="hero"><h1>'+escapeHtml(data.name)+'</h1>'+(data.intro?'<p class="intro">'+formatted(data.intro)+'</p>':'')+'</div>'+
   '<div class="shelf '+(count===1?'solo':count===2?'pair':'')+'">'+(cards||'<div class="empty">Choose a note or drop a link here to begin.</div>')+'</div>'+
   '<footer><span><em>Mimati · Made with curiosity by Artlabs</em> · '+count+(count===1?' note':' notes')+'</span>'+
-  '<a data-curio-project href="https://github.com/artexmg/curio-desktop" target="_blank" rel="noopener noreferrer">Get Mimati on GitHub ↗</a></footer></div>';
+  '<a data-curio-project href="https://github.com/artexmg/mimati" target="_blank" rel="noopener noreferrer">Get Mimati on GitHub ↗</a></footer></div>';
 }
 function htmlFile(data,css){
   return '<!doctype html><html lang="en" data-theme="'+(data.theme==='amate'?'amate':'colibri')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>'+escapeHtml(data.name)+' · Mimati</title><style>'+css+'</style></head><body><main>'+reader(data)+'</main></body></html>';

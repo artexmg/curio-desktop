@@ -4,7 +4,7 @@
   "private": true,
   "description": "A visual home for websites, ideas, notes and clipped images.",
   "author": "Artlabs",
-  "repository": "github:artexmg/curio-desktop",
+  "repository": "github:artexmg/mimati",
   "license": "UNLICENSED",
   "main": "desktop/main.cjs",
   "scripts": {

@@ -8,7 +8,7 @@ const {createSource} = require('./update-source.cjs');
 
 const asset = {name: 'Curio-Windows-x64.zip', tag: 'v0.1.5', id: 32, size: 3};
 const metadata = {tag_name: asset.tag, assets: [asset]};
-const api = 'https://api.github.com/repos/artexmg/curio-desktop/releases/';
+const api = 'https://api.github.com/repos/artexmg/mimati/releases/';
 async function setup(t) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'curio-connection-'));
   t.after(() => fs.rm(dir, {recursive: true, force: true}));

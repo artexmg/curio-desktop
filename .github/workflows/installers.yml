@@ -136,5 +136,5 @@ jobs:
 
   verify-downloads:
     needs: release
-    if: github.repository == 'artexmg/curio-desktop' && !github.event.repository.private
+    if: github.repository == 'artexmg/mimati' && !github.event.repository.private
     uses: ./.github/workflows/check-downloads.yml

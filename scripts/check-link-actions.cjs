@@ -13,7 +13,7 @@ const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-cloud-'));
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 const opened = [];
-const projectUrl = 'https://github.com/artexmg/curio-desktop';
+const projectUrl = 'https://github.com/artexmg/mimati';
 shell.openExternal = async url => { opened.push(url); };
 // Keep the real IPC, thumbnail generation and export paths. Stub the network
 // before main.cjs imports it, and never open a native picker during the test.
@@ -152,7 +152,7 @@ async function exerciseLibrary(visuals, repo) {
   el('#about-dialog button').click();
   check(!el('#about-dialog').open && el('#small-dialog').open, 'Closing About should return to settings');
   el('[data-update="show"]').click();
-  await until(() => el('.updates-panel a')?.href === 'https://github.com/artexmg/curio-desktop/releases/latest',
+  await until(() => el('.updates-panel a')?.href === repo + '/releases/latest',
     'Public release link is missing');
   check(!el('.updates-panel input, .updates-panel [data-update="token"]'), 'Unexpected credential setup');
   check(el('.updates-panel').textContent.includes(window.curioDesktop.version), 'Wrong installed version in settings');

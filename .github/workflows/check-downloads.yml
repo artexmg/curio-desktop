@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   download:
-    if: github.repository == 'artexmg/curio-desktop'
+    if: github.repository == 'artexmg/mimati'
     strategy:
       fail-fast: false
       matrix:

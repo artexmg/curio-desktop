@@ -1,7 +1,7 @@
 # Mimati Clipper for Chrome and Edge
 
 1. Open your [installed Mimati desktop app](../docs/guide.md#install-and-open) once so it can receive links.
-2. [Download the source ZIP](https://github.com/artexmg/curio-desktop/archive/refs/heads/main.zip) and extract it. Keep the `extension-preview` folder somewhere permanent. If you already have the source, use that folder directly.
+2. [Download the source ZIP](https://github.com/artexmg/mimati/archive/refs/heads/main.zip) and extract it. Keep the `extension-preview` folder somewhere permanent. If you already have the source, use that folder directly.
 3. Open `chrome://extensions` or `edge://extensions`, enable **Developer mode**, and choose **Load unpacked**. Select `extension-preview`, the folder containing this guide and `manifest.json`.
 4. Pin Mimati Clipper to your toolbar. Disable the alternate popup clipper if you installed it previously.
 
