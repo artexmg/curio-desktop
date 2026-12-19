@@ -1,6 +1,6 @@
 # Developing Mimati
 
-[Product tour](../README.md) · [User guide](guide.md)
+[Product tour](../README.md) · [User guide](guide.md) · [Product vision](vision.md) · [Decision log](decisions.md) · [Agent instructions](../AGENTS.md)
 
 Mimati is an Electron desktop app with a buildless HTML, CSS and JavaScript frontend. Use Node.js 24 and run the following from the repository root.
 
