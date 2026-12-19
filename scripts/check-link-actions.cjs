@@ -283,6 +283,7 @@ async function exerciseLibrary(visuals, repo) {
   const email = async (links, includeNotes) => {
     el('#share-email').click();
     await until(() => el('#email-dialog[open] #email-preview a'), 'Missing email preview');
+    check(el('#email-dialog').scrollWidth <= el('#email-dialog').clientWidth + 1, 'Email attachment overflowed the dialog');
     const body = el('#email-preview');
     const linksShown = [...body.querySelectorAll('a')].map(link => link.href);
     check(JSON.stringify(linksShown) === JSON.stringify([...links, repo]), 'Email changed the selected links or order');
@@ -365,6 +366,7 @@ async function exerciseLibrary(visuals, repo) {
   check(el('#share-author').value === 'Studio Finch' && !el('#share-message').value,
     'Only the last exported name should carry over');
   fill(el('#share-message'), 'A private greeting.');
+  fill(el('#share-title'), 'W'.repeat(80));
   check(!el('#share-dialog input[name=why]'), 'Share should have a single Notes control');
   const includeNotes = el('#share-dialog input[name=notes]');
   await until(dragReady, 'Single-card attachment did not become draggable');
