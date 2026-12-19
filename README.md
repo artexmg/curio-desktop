@@ -1,6 +1,7 @@
 <div align="center">
   <img src="dist/assets/icon.png" width="76" alt="">
   <h1>Curio</h1>
+  <p>Made by <strong>Artlabs</strong></p>
   <p><strong>Save the link. Remember why.</strong></p>
   <p>A visual library for the articles, videos, recipes and projects you want to come back to.<br>Keep notes and screenshots beside each link, right on your computer.</p>
   <p>
@@ -45,6 +46,8 @@ Give the Resolve and Blender cards the same **Short film** tag. Each can carry a
 ### 3. Send the idea to a friend
 
 Choose **Share results** and name the selection *Light after dusk*. Save an **HTML page** your friend can open in a browser or a **Curio JSON file** they can import.
+
+Your friend can read the page offline. If they want a library of their own, **Get Curio on GitHub** at the bottom brings them here for downloads.
 
 Add your name or nickname under **Curated by** and a short message for your friend. The preview shows how they'll appear on the HTML page.
 

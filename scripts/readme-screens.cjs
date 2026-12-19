@@ -87,7 +87,9 @@ async function photograph(web) {
       return {x:Math.floor(r.x) - 30, y:Math.floor(r.y) - 30,
         width:Math.ceil(r.width) + 60, height:Math.ceil(r.height) + 60};
     })()`);
-    assert.ok(clip.x >= 0 && clip.y >= 0 && clip.width > 800 && clip.height > 500);
+    assert.ok(clip.x >= 0 && clip.y >= 0);
+    if (name === 'about') assert.ok(clip.width > 380 && clip.height > 360);
+    else assert.ok(clip.width > 800 && clip.height > 500);
     const {data} = await command('Page.captureScreenshot', {
       format: 'png', clip: {...clip, scale: 1}, captureBeyondViewport: true, fromSurface: true
     });
@@ -108,6 +110,11 @@ async function photograph(web) {
   const height = await run('Math.ceil(document.querySelector("main").getBoundingClientRect().bottom)');
   await resize(1480, height);
   await capture('library');
+  await click('.device-button');
+  await click('[data-action="about"]');
+  await capture('about', '#about-dialog[open]');
+  await click('#about-dialog button');
+  await click('#small-dialog [data-small="close"]');
   await resize(1260, 920);
   await click('[data-layout="compact"]');
   await capture('thumbnails');
@@ -164,6 +171,7 @@ async function photograph(web) {
   web.debugger.attach('1.3');
   await resize(1080, 660);
   assert.equal(await run('document.querySelectorAll(".card-visual svg").length'), 2);
+  assert.equal(await run('document.querySelector("footer a").href'), 'https://github.com/artexmg/curio-desktop');
   await resize(1080, await run('Math.ceil(document.body.getBoundingClientRect().height)'));
   await capture('reader');
   web.debugger.detach();

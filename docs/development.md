@@ -32,7 +32,7 @@ npm run check
 npm run test:desktop
 ```
 
-The Electron test requires a graphical desktop. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises all four views, type creation, link drops, editing, favorites, HTML attribution, JSON privacy, tag filtering, folder sync and disconnect.
+The Electron test requires a graphical desktop. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises all four views, type creation, link drops, editing, favorites, HTML attribution, JSON privacy, tag filtering, folder sync and disconnect. It also checks the About menu, the shared page's GitHub link and bookmark imports.
 
 ### Regenerate the walkthrough
 
@@ -73,7 +73,7 @@ Builds appear under `release/`. Keep the complete extracted Windows folder toget
 
 ## Release a version
 
-1. Update the version in `package.json`, both top-level package entries in `package-lock.json`, `desktop/preload.cjs` and the browser fallback in `dist/app.js`.
+1. Update the version in `package.json`, both top-level package entries in `package-lock.json` and the browser fallback in `dist/app.js`. The desktop About panel and update settings read the running version from Electron.
 2. Add a matching notes file under [releases](../releases/), such as `releases/v0.1.6.md`. Use a fresh version for each release.
 3. Push the versioned notes to `main`. The [installer workflow](../.github/workflows/installers.yml) builds on both platforms, runs tests, launches both apps and publishes the ZIP, disk image and checksums after both jobs pass. It can also be run manually on `main` for an unpublished version.
 

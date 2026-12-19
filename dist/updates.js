@@ -13,7 +13,7 @@
     OFFLINE: 'Could not reach the release. Check your connection and try again.',
     RETRY: 'The update could not finish. Try again or open the release page.'
   };
-  const releases = 'https://github.com/artexmg/curio-desktop/releases/latest';
+  const releases = window.CurioModel.PROJECT_URL + '/releases/latest';
   const isMac = () => state.platform === 'darwin';
   const isWindows = () => state.platform === 'win32';
   const busy = () => state.status === 'checking' || (isMac() && state.status === 'downloading');

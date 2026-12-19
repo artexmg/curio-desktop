@@ -96,3 +96,24 @@
 #type-error:not(:empty),#type-warning:not(:empty){margin-top:10px;border-radius:8px;padding:10px 14px;font-size:12px;line-height:1.5;background:#fcf0de;color:#794f26}
 #type-error:not(:empty){background:#f9e8e3;color:#8e3820}
 @media(max-width:700px){.type-field,#item-type{grid-column:1/-1}.type-row{gap:6px}}
+
+/* About opens over the current task so closing it returns to the same place. */
+.settings-content .small-title{flex-wrap:wrap}
+.about-button{margin-left:auto;padding:8px 10px;border-radius:6px;color:var(--accent-dark);font-size:13px;font-weight:500}
+.about-button:hover{background:#f7eae1}
+.settings-footer small{font-size:11px;color:#68775e}
+#about-dialog{width:394px;max-width:calc(100vw - 30px);text-align:center;padding:34px 24px 20px}
+#about-dialog .icon-button{position:absolute;top:12px;right:12px;font-size:23px}
+.about-heading img{display:block;margin:auto}
+.about-heading h2{margin:6px 0 8px;font:600 46px/1 var(--serif);letter-spacing:-2px}
+.about-heading p{margin:0;color:#586b51;font-size:13px;line-height:1.5}
+.about-heading p span[aria-hidden]{margin:0 4px}
+.about-heading strong{color:#344831}
+.about-tagline{margin:23px 0 8px;font:21px/1.3 var(--serif);color:#394f36}
+.about-tagline em{color:var(--accent-dark)}
+.about-description{margin:0 auto 20px;max-width:290px;font:14px/1.55 var(--sans);color:#5c6a55}
+#about-project{font-size:14px;background:var(--accent-dark);padding:12px 20px}
+#about-project:hover{background:#853d24}
+#about-dialog nav{margin-top:24px;padding-top:15px;border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px 24px;flex-wrap:wrap}
+#about-dialog nav a{padding:5px 0;color:#455d40;font-size:13px}
+#about-dialog nav a:hover{text-decoration:underline;text-underline-offset:3px}

@@ -140,6 +140,16 @@ function registerHandlers() {
     return library; // The renderer confirms/merges and then calls saveLibrary.
   });
 }
+function showAbout() {
+  // On Mac the app menu is still available after closing the last window.
+  if (!mainWindow) createWindow();
+  const win = mainWindow;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  const show = () => win.webContents.send('curio:about');
+  if (win.webContents.isLoadingMainFrame()) win.webContents.once('did-finish-load', show);
+  else show();
+}
 function createWindow() {
   mainWindow = new BrowserWindow({ width: 1440, height: 950, minWidth: 760, minHeight: 600, backgroundColor: '#f6f5f0', title: 'Curio', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true,
@@ -155,11 +165,18 @@ function createWindow() {
   mainWindow.webContents.on('did-finish-load', () => { if (pendingCapture) { const value = pendingCapture; pendingCapture = null; mainWindow.webContents.send('curio:capture', value); } });
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.loadFile(indexPath);
+  const mac = process.platform === 'darwin';
+  const about = { id: 'about-curio', label: 'About Curio', click: showAbout };
   const template = [
-    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
+    ...(mac ? [{ label: app.name, submenu: [
+      about, { type: 'separator' }, { role: 'services' }, { type: 'separator' },
+      { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' },
+      { type: 'separator' }, { role: 'quit' }
+    ] }] : []),
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'reload' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'togglefullscreen' }] },
-    { role: 'windowMenu' }
+    { role: 'windowMenu' },
+    ...(!mac ? [{ label: 'Help', submenu: [about] }] : [])
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }

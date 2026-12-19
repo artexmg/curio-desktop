@@ -1,9 +1,9 @@
 {
   "name": "curio-personal-library",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "private": true,
   "description": "A visual home for websites, ideas, notes and clipped images.",
-  "author": "Curio",
+  "author": "Artlabs",
   "repository": "github:artexmg/curio-desktop",
   "license": "UNLICENSED",
   "main": "desktop/main.cjs",

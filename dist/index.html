@@ -25,6 +25,21 @@
   <div id="link-drop-hint" hidden aria-hidden="true"><span>Drop a link to create a note</span></div>
   <dialog id="editor" class="editor-dialog" aria-label="Save to Curio"></dialog>
   <dialog id="small-dialog" class="small-dialog"></dialog>
+  <dialog id="about-dialog" aria-label="About Curio">
+    <button type="button" class="icon-button" aria-label="Close About Curio" autofocus>×</button>
+    <div class="about-heading">
+      <img src="assets/icon.svg" width="74" height="74" alt="">
+      <h2>curio<span class="brand-dot">.</span></h2>
+      <p>Made by <strong>Artlabs</strong> <span aria-hidden="true">·</span> <span id="about-version"></span></p>
+    </div>
+    <p class="about-tagline">Save the link. <em>Remember why.</em></p>
+    <p class="about-description">A personal library for links, notes and images you want to come back to.</p>
+    <a id="about-project" class="primary-button" target="_blank" rel="noopener noreferrer">Curio on GitHub <span aria-hidden="true">↗</span></a>
+    <nav aria-label="Curio resources">
+      <a id="about-guide" target="_blank" rel="noopener noreferrer">User guide <span aria-hidden="true">↗</span></a>
+      <a id="about-download" target="_blank" rel="noopener noreferrer">Latest release <span aria-hidden="true">↗</span></a>
+    </nav>
+  </dialog>
   <div id="toasts" role="status" aria-live="polite"></div>
   <input type="file" id="import-file" accept="application/json,.json,text/html,.html" hidden>
 </body>

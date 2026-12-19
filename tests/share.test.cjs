@@ -12,7 +12,7 @@ const html = fs.readFileSync(path.join(__dirname, '../share/Curio-Share.html'), 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);
 const core = script.slice(0, script.indexOf('const $=id=>'));
-const share = vm.runInNewContext(core + '\n({ SAMPLE, readBackup, sharedData, asCurio, htmlFile, safeLink, droppedUrl })', { URL });
+const share = vm.runInNewContext(core + '\n({ SAMPLE, readBackup, sharedData, asCurio, reader, htmlFile, safeLink, droppedUrl })', { URL });
 const options = { title: 'Three studies', author: 'Sam', intro: '', notes: false, images: false };
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAgMBApTnhakAAAAASUVORK5CYII=';
 
@@ -96,6 +96,29 @@ test('default sharing strips private text, images, source IDs, flags, timestamps
     assert.ok(shared.includes(format === 'html' ? card.url.replace('&', '&amp;') : card.url));
   }
   assert.deepEqual(library, original);
+});
+
+test('both HTML readers link to the official project once in the footer, outside the saved cards', () => {
+  const repo = 'https://github.com/artexmg/curio-desktop';
+  assert.equal(M.PROJECT_URL, repo);
+  const sample = share.sharedData(share.SAMPLE, new Set([0, 1]), options);
+  for (const page of [
+    exportShare('html', [card], {covers: false}),
+    exportShare('html', [card, M.createDemo().items[1]], {author: 'Sam'}),
+    share.reader(sample, true), share.htmlFile(sample, ''),
+    fs.readFileSync(path.join(__dirname, '../docs/examples/light-after-dusk.html'), 'utf8')
+  ]) {
+    const links = page.match(/<a\b[^>]*\bdata-curio-project\b[^>]*>[^<]*<\/a>/g) || [];
+    assert.equal(links.length, 1);
+    assert.ok(page.match(/<footer>([\s\S]*?)<\/footer>/)?.[1].includes(links[0]));
+    assert.ok(links[0].includes(`href="${repo}"`));
+    assert.match(links[0], /target="_blank"/);
+    assert.match(links[0], /rel="noopener noreferrer"/);
+    assert.match(links[0], />Get Curio on GitHub ↗<\/a>/);
+    assert.doesNotMatch(page, /<script|<link |<img [^>]*src="https?:/i);
+  }
+  assert.ok(!exportShare('json', [card]).includes(repo));
+  assert.ok(!JSON.stringify(share.asCurio(sample)).includes(repo));
 });
 
 test('a signed page shows one credit and a personal message, even when sharing just one card', () => {

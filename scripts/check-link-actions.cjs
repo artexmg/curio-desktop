@@ -1,7 +1,7 @@
 'use strict';
 // Launch the actual app on a disposable Electron profile. Record the URL at
 // the OS handoff so tests never launch the runner's default browser.
-const {app, BrowserWindow, dialog, shell} = require('electron');
+const {app, BrowserWindow, dialog, shell, Menu} = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -12,6 +12,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-links-'));
 const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-cloud-'));
 app.setPath('userData', profile);
 const opened = [];
+const projectUrl = 'https://github.com/artexmg/curio-desktop';
 shell.openExternal = async url => { opened.push(url); };
 // Keep the real IPC, thumbnail generation and export paths. Stub the network
 // before main.cjs imports it, and never open a native picker during the test.
@@ -83,11 +84,14 @@ async function verifySavedPage(url, expected) {
     await web.executeJavaScript("document.querySelector('article .card-visual img').click()", true);
     await new Promise(resolve => setTimeout(resolve, 50));
     assert.deepEqual(destinations, [url], 'Clicking the preview should open the original page');
+    await web.executeJavaScript("document.querySelector('footer a[data-curio-project]').click()", true);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.deepEqual(destinations, [url, projectUrl], 'The footer should open the official repository');
     assert.deepEqual(contacted, [], 'The reader must be independent of network requests');
   } finally { reader.destroy(); }
 }
 
-async function exerciseLibrary(visuals) {
+async function exerciseLibrary(visuals, repo) {
   const el = selector => document.querySelector(selector);
   const check = (ok, message) => { if (!ok) throw Error(message); };
   const pause = () => new Promise(resolve => setTimeout(resolve, 50));
@@ -129,6 +133,15 @@ async function exerciseLibrary(visuals) {
   el('[data-layout="grid"]').click();
   check(coverHeight() === largeHeight, 'Grid view did not restore covers');
   el('.device-button').click();
+  el('[data-action="about"]').click();
+  check(el('#about-dialog[open] strong')?.textContent === 'Artlabs', 'Author missing from About');
+  check(el('#about-version').textContent === 'Version ' + window.curioDesktop.version, 'Wrong version in About');
+  check(el('#about-guide').href === repo + '/blob/main/docs/guide.md', 'Wrong guide link');
+  check(el('#about-download').href === repo + '/releases/latest', 'Wrong release link');
+  el('#about-project').click();
+  await pause();
+  el('#about-dialog button').click();
+  check(!el('#about-dialog').open && el('#small-dialog').open, 'Closing About should return to settings');
   el('[data-update="show"]').click();
   await until(() => el('.updates-panel a')?.href === 'https://github.com/artexmg/curio-desktop/releases/latest',
     'Public release link is missing');
@@ -193,6 +206,11 @@ async function exerciseLibrary(visuals) {
   const preview = el('#share-preview').textContent;
   check(preview.includes('Curated by Studio Finch') && preview.includes('Enjoy the screening.'),
     'The live preview missed the signature');
+  check(el('#share-preview footer a[data-curio-project]')?.href === repo, 'Missing project link in preview');
+  const bookmarks = parseBookmarks(el('#share-preview').innerHTML).items;
+  check(bookmarks.length === 3 && !bookmarks.some(item => item.url === repo), 'Footer imported as a bookmark');
+  check(parseBookmarks('<a href="' + repo + '">My own bookmark</a>').items.length === 1,
+    'A deliberately saved link to Curio should still import');
   await saveShare('html');
   card().querySelector('button[data-share-item]').click();
   check(count('#share-dialog input[name=card]:checked') === 1, 'Single-card share included other cards');
@@ -254,8 +272,20 @@ app.once('browser-window-created', (_event, win) => {
   win.webContents.once('did-finish-load', async () => {
     try {
       const {url, previews} = await win.webContents.executeJavaScript(
-        '(' + exerciseLibrary.toString() + ')(' + readVisuals.toString() + ')', true);
-      assert.deepEqual(opened, [url, url]);
+        '(' + exerciseLibrary.toString() + ')(' + readVisuals.toString() + ',' + JSON.stringify(projectUrl) + ')', true);
+      assert.deepEqual(opened, [projectUrl, url, url]);
+      const item = Menu.getApplicationMenu().getMenuItemById('about-curio');
+      assert.equal(item.label, 'About Curio');
+      item.click();
+      await win.webContents.executeJavaScript(`(async () => {
+        const about = document.querySelector('#about-dialog');
+        for (let i = 0; i < 60 && !about.open; i++) await new Promise(resolve => setTimeout(resolve, 50));
+        if (!about.open) throw Error('Native menu did not open About');
+        about.querySelector('button').click();
+        const note = document.querySelector('#editor[open] [name=notes]');
+        if (note?.value !== 'https://example.org/shortcut#ok') throw Error('About disrupted the draft');
+      })()`);
+      console.log('About opens from settings and the native menu, links to GitHub and preserves the draft.');
       const data = JSON.parse(fs.readFileSync(path.join(profile, 'curio-library.json'), 'utf8'));
       assert.equal(data.items.filter(item => item.url === url).length, 1);
       assert.ok(data.items.find(item => item.url === url).favorite);
@@ -267,7 +297,7 @@ app.once('browser-window-created', (_event, win) => {
       assert.doesNotMatch(page, /<script|My original notes|example\.com\/reference|Explore the official Resolve|github\.com\/microsoft/i);
       assert.ok(previewRequests.includes(url), 'The selected link did not reach the preview service');
       await verifySavedPage(url, previews);
-      console.log('Reopened the saved HTML offline and checked the thumbnail, illustrations and original link.');
+      console.log('Reopened the HTML offline and checked the thumbnail, illustrations, original link and GitHub footer.');
       const packet = validateLibrary(JSON.parse(fs.readFileSync(shared('json'), 'utf8')));
       assert.doesNotMatch(JSON.stringify(packet), /Studio Finch|Enjoy the screening|A private greeting/);
       assert.deepEqual(packet.items.map(item => item.url), [url]);

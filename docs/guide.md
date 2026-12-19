@@ -15,6 +15,8 @@ The Windows app is unsigned. The Mac build has an ad hoc signature and lacks App
 
 Curio opens with six examples. **Start my collection** removes untouched example cards after confirmation. Your own cards and edited examples stay. If you previously used the browser preview, export a JSON backup there and import it here.
 
+Choose **On this device → About Curio** to check your version, see the Artlabs credit and open the [official GitHub repository](https://github.com/artexmg/curio-desktop), this guide or the latest release. On Mac, you can also choose **Curio → About Curio**. On Windows, press **Alt** to show the menu bar, then choose **Help → About Curio**.
+
 ## Save a link
 
 Drag a link, a selected web address or a Windows `.url` shortcut onto the collection where you want to keep it. Alternatively, choose **Save something** and paste the URL. Curio opens a draft for review. If you drop a link you have already saved, Curio opens the existing card.
@@ -72,7 +74,7 @@ For an HTML page, enter a name or nickname under **Curated by**. Add a **Persona
 
 Curio uses built-in illustrations for missing or blocked images and when the 32 MB thumbnail budget runs out. Your friend can view the images offline. Re-export older HTML files to add previews. The **Image clippings** option also includes original saved covers in Curio JSON. Original files can contain embedded metadata.
 
-- **Save HTML page** creates a standalone page with no scripts. Your friend can read the page offline and follow the links in a browser.
+- **Save HTML page** creates a standalone page with no scripts. Your friend can read it offline. **Get Curio on GitHub** at the bottom opens the official repository with Mac and Windows downloads. Export an older page again to include this link.
 - **Save Curio JSON** creates a collection your friend can add through **On this device → Import a collection**. Curio skips links already in the receiving library.
 
 Send the saved file yourself. Your later edits stay in your library. To share a revised version, send another copy.
