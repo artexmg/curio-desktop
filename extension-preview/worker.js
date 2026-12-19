@@ -7,9 +7,9 @@ const lifetime = 60_000;
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     for (const [id, title] of [
-      ['page', 'Clip page to Curio'],
-      ['link', 'Clip link to Curio'],
-      ['selection', 'Clip selection to Curio']
+      ['page', 'Clip page to Mimati'],
+      ['link', 'Clip link to Mimati'],
+      ['selection', 'Clip selection to Mimati']
     ]) {
       chrome.contextMenus.create({ id, title, contexts: [id],
         documentUrlPatterns: ['https://*/*', 'http://*/*'] });
@@ -30,7 +30,7 @@ async function clip(tab, info) {
   try {
     await chrome.tabs.create({ url: handoff + '#' + ticket, active: true });
     await chrome.action.setBadgeText({ text: '' });
-    await chrome.action.setTitle({ title: 'Clip this page to Curio' });
+    await chrome.action.setTitle({ title: 'Clip this page to Mimati' });
   } catch {
     pending.delete(ticket);
     await chrome.action.setBadgeText({ text: '!' });

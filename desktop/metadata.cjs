@@ -48,7 +48,7 @@ async function fetchResource(raw, kind, signal, redirects = 0) {
   return new Promise((resolve, reject) => {
     const req = transport.request(url, {
       method: 'GET', agent: false, signal,
-      headers: { 'User-Agent': 'Curio/0.1 (personal bookmark preview)', Accept: kind === 'image' ? 'image/png,image/jpeg,image/webp,image/gif' : 'text/html,application/xhtml+xml', 'Accept-Encoding': 'identity' },
+      headers: { 'User-Agent': 'Mimati/0.1 (personal bookmark preview)', Accept: kind === 'image' ? 'image/png,image/jpeg,image/webp,image/gif' : 'text/html,application/xhtml+xml', 'Accept-Encoding': 'identity' },
       lookup(hostname, options, callback) {
         const record = records.find(record => !options.family || record.family === options.family) || records[0];
         if (options.all) callback(null, [record]); else callback(null, record.address, record.family);

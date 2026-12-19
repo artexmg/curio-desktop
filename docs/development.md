@@ -1,8 +1,8 @@
-# Developing Curio
+# Developing Mimati
 
 [Product tour](../README.md) · [User guide](guide.md)
 
-Curio is an Electron desktop app with a buildless HTML, CSS and JavaScript frontend. Use Node.js 24 and run the following from the repository root.
+Mimati is an Electron desktop app with a buildless HTML, CSS and JavaScript frontend. Use Node.js 24 and run the following from the repository root.
 
 ```sh
 npm ci
@@ -42,15 +42,21 @@ After changing the bundled illustrations in `dist/assets/`, run `node scripts/bu
 npx electron scripts/readme-screens.cjs
 ```
 
-The [capture script](../scripts/readme-screens.cjs) creates a temporary profile using bundled illustrations and fictional notes. It writes the screenshots in [images](images/) and exports the matching [sample collection](examples/light-after-dusk.json) and [reader page](examples/light-after-dusk.html) through Curio's own sharing code. Review the results before committing them. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
+The [capture script](../scripts/readme-screens.cjs) creates a temporary profile using bundled illustrations and fictional notes. It writes the screenshots in [images](images/) and exports the matching [sample collection](examples/light-after-dusk.json) and [reader page](examples/light-after-dusk.html) through Mimati's own sharing code. Review the results before committing them. The [README screenshots workflow](../.github/workflows/readme-screens.yml) also produces a downloadable artifact on a Mac runner.
+
+### Change the theme or icon
+
+The two palettes live in `dist/themes.css`. A small script in `dist/theme.js` reads the device preference before the first paint. Both the reader styles in `dist/share.js` and the standalone sharing utility have self-contained palettes so offline HTML files need no app assets.
+
+After editing the primary SVG, run `node scripts/build-icons.cjs` with Inkscape on your path. It regenerates the Mac, Windows and browser icons. Use the Amate SVG for in-app surfaces only.
 
 ## Data and capture
 
 A version 1 export contains `collections`, `items` and `settings`. Cards can retain URLs, titles, descriptions, reasons, notes, tags, collection membership, favorite and archive flags, timestamps, covers and embedded clippings. A share file deliberately includes fewer fields. Import validates and merges records. The main process serializes saves, writes a temporary file before replacing the active library, and drains pending local writes on quit.
 
-Customized libraries include an ordered `settings.types` array of up to eight ID and label pairs. Built-in IDs support URL inference. The required `other` ID handles unmatched items. Sync stores an optional type list with a logical counter and device ID for deterministic ties. Clients through 0.1.7 reject this extra field. The selected layout and HTML author are local preferences, independent of library backups and folder sync.
+Customized libraries include an ordered `settings.types` array of up to eight ID and label pairs. Built-in IDs support URL inference. The required `other` ID handles unmatched items. Sync stores an optional type list with a logical counter and device ID for deterministic ties. Clients through 0.1.7 reject this extra field. The theme, selected layout and HTML author are local preferences, independent of library backups and folder sync.
 
-The packaged app registers the following protocol on first launch.
+Mimati keeps the Curio app ID, library and session paths, existing sync folder, Windows executable, release asset names and capture scheme for compatibility. The packaged app registers the following protocol on first launch.
 
 ```text
 curio://save?url=<encoded-https-url>&title=<encoded-title>&why=<encoded-context>&notes=<encoded-notes>
@@ -69,7 +75,7 @@ Run the appropriate commands on the target operating system.
 | Apple silicon | `npm run desktop:mac:installer` | `npm run desktop:mac` |
 | Windows x64 | ZIP only | `npm run desktop:windows` |
 
-Builds appear under `release/`. Keep the complete extracted Windows folder together. On Mac, move Curio.app to Applications. The [Desktop builds workflow](../.github/workflows/desktop-build.yml) can also build ZIPs manually without publishing a release.
+Builds appear under `release/`. Keep the complete extracted Windows folder together. On Mac, move Mimati.app to Applications. The [Desktop builds workflow](../.github/workflows/desktop-build.yml) can also build ZIPs manually without publishing a release.
 
 ## Release a version
 

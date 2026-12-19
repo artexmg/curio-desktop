@@ -11,6 +11,7 @@ const {validateLibrary} = require('../desktop/library.cjs');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-links-'));
 const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-cloud-'));
 app.setPath('userData', profile);
+app.setPath('sessionData', profile);
 const opened = [];
 const projectUrl = 'https://github.com/artexmg/curio-desktop';
 shell.openExternal = async url => { opened.push(url); };
@@ -133,6 +134,14 @@ async function exerciseLibrary(visuals, repo) {
   el('[data-layout="grid"]').click();
   check(coverHeight() === largeHeight, 'Grid view did not restore covers');
   el('.device-button').click();
+  const theme = () => document.documentElement.dataset.theme;
+  check(theme() === 'colibri', 'New profiles should open in Colibrí');
+  el('.theme-picker [value=amate]').click();
+  check(theme() === 'amate' && localStorage.getItem('mimati.theme') === 'amate', 'Amate did not persist');
+  check(el('.brand img').src.endsWith('/icon-amate.svg'), 'Amate sidebar icon missing');
+  check(el('#about-dialog img').src === el('.brand img').src, 'About and sidebar disagree');
+  el('.theme-picker [value=colibri]').click();
+  check(theme() === 'colibri' && el('.brand img').src.endsWith('/icon.svg'), 'Colibrí not restored');
   el('[data-action="about"]').click();
   check(el('#about-dialog[open] strong')?.textContent === 'Artlabs', 'Author missing from About');
   check(el('#about-version').textContent === 'Version ' + window.curioDesktop.version, 'Wrong version in About');
@@ -275,7 +284,7 @@ app.once('browser-window-created', (_event, win) => {
         '(' + exerciseLibrary.toString() + ')(' + readVisuals.toString() + ',' + JSON.stringify(projectUrl) + ')', true);
       assert.deepEqual(opened, [projectUrl, url, url]);
       const item = Menu.getApplicationMenu().getMenuItemById('about-curio');
-      assert.equal(item.label, 'About Curio');
+      assert.equal(item.label, 'About Mimati');
       item.click();
       await win.webContents.executeJavaScript(`(async () => {
         const about = document.querySelector('#about-dialog');

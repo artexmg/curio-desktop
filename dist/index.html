@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f7f7f2">
-  <meta name="description" content="Curio is your personal visual library. Keep links, the reasons they matter, notes, and image clippings together.">
+  <meta name="theme-color" content="#f5faf9">
+  <meta name="description" content="Mimati is your personal visual library. Keep links, the reasons they matter, notes, and image clippings together.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://www.youtube.com; object-src 'none'; base-uri 'self'; frame-src 'none'; form-action 'self'">
-  <title>Curio — A home for your curiosity</title>
+  <title>Mimati — A home for your curiosity</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="library.css">
   <link rel="stylesheet" href="share.css">
@@ -23,19 +25,19 @@
 <body>
   <div id="app"><div class="loading">Opening your collection…</div></div>
   <div id="link-drop-hint" hidden aria-hidden="true"><span>Drop a link to create a note</span></div>
-  <dialog id="editor" class="editor-dialog" aria-label="Save to Curio"></dialog>
+  <dialog id="editor" class="editor-dialog" aria-label="Save to Mimati"></dialog>
   <dialog id="small-dialog" class="small-dialog"></dialog>
-  <dialog id="about-dialog" aria-label="About Curio">
-    <button type="button" class="icon-button" aria-label="Close About Curio" autofocus>×</button>
+  <dialog id="about-dialog" aria-label="About Mimati">
+    <button type="button" class="icon-button" aria-label="Close About Mimati" autofocus>×</button>
     <div class="about-heading">
-      <img src="assets/icon.svg" width="74" height="74" alt="">
-      <h2>curio<span class="brand-dot">.</span></h2>
-      <p>Made by <strong>Artlabs</strong> <span aria-hidden="true">·</span> <span id="about-version"></span></p>
+      <img data-theme-icon width="74" height="74" alt="">
+      <h2 class="wordmark" aria-label="Mimati">m<span>i</span>mat<span>i</span></h2>
+      <p>Made with curiosity by <strong>Artlabs</strong> <span aria-hidden="true">·</span> <span id="about-version"></span></p>
     </div>
     <p class="about-tagline">Save the link. <em>Remember why.</em></p>
-    <p class="about-description">A personal library for links, notes and images you want to come back to.</p>
-    <a id="about-project" class="primary-button" target="_blank" rel="noopener noreferrer">Curio on GitHub <span aria-hidden="true">↗</span></a>
-    <nav aria-label="Curio resources">
+    <p class="about-description">Curiosity takes you places.<br>Mimati helps you find your way back.</p>
+    <a id="about-project" class="primary-button" target="_blank" rel="noopener noreferrer">Mimati on GitHub <span aria-hidden="true">↗</span></a>
+    <nav aria-label="Mimati resources">
       <a id="about-guide" target="_blank" rel="noopener noreferrer">User guide <span aria-hidden="true">↗</span></a>
       <a id="about-download" target="_blank" rel="noopener noreferrer">Latest release <span aria-hidden="true">↗</span></a>
     </nav>

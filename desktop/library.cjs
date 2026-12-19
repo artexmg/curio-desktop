@@ -21,7 +21,7 @@ function httpUrl(value) {
 function validateLibrary(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1 ||
       !Array.isArray(value.collections) || !Array.isArray(value.items)) {
-    throw new Error('This is not a Curio version 1 library.');
+    throw new Error('This is not a version 1 Mimati or Curio library.');
   }
   if (value.items.length > 100000 || value.collections.length > 10000) throw new Error('This library is too large.');
   if (value.settings?.types !== undefined) globalThis.CurioModel.normalizeTypes(value.settings.types);

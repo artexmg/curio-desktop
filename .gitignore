@@ -23,6 +23,8 @@ curio-before-sync-*.json
 Curio Sync/
 Curio-*.json
 /Curio-*.html
+Mimati-*.json
+/Mimati-*.html
 
 # Hosting-specific configuration
 .openai/

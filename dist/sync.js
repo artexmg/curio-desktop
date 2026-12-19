@@ -29,7 +29,7 @@
         ${state.enabled ? '<div class="sync-path">' + esc(state.folder) + '</div>' : ''}
         <div>${esc(error || (busy ? 'Checking the folder…' : !state.enabled
           ? 'Your library stays on this computer until you connect a folder.'
-          : 'Curio checks for changes after saves, when you return and every 30 seconds.'))}</div>
+          : 'Mimati checks for changes after saves, when you return and every 30 seconds.'))}</div>
         ${state.enabled && state.lastCheck ? '<small>Folder checked ' + esc(new Date(state.lastCheck).toLocaleString()) +
           ' · ' + state.files + (state.files === 1 ? ' device file' : ' device files') + '</small>' : ''}
       </div>
@@ -37,7 +37,7 @@
         <p>On each other computer, select this same <b>Curio Sync</b> folder. Keep it available offline. Your cloud app handles transfers between computers.</p>
         <p>Edits and deletions sync too. If two devices change the same card independently, look for <b>[Conflict copy]</b> and review both versions.</p>` : `
         <ol>
-          <li>Choose a private folder in OneDrive or Dropbox. Curio creates a <b>Curio Sync</b> folder there.</li>
+          <li>Choose a private folder in OneDrive or Dropbox. Mimati creates a <b>Curio Sync</b> folder there.</li>
           <li>Wait for the folder to appear on your other computer. Keep it available offline.</li>
           <li>Open <b>Sync devices</b> there and choose the same <b>Curio Sync</b> folder to merge both libraries.</li>
         </ol>

@@ -100,6 +100,7 @@ test('default sharing strips private text, images, source IDs, flags, timestamps
 
 test('both HTML readers link to the official project once in the footer, outside the saved cards', () => {
   const repo = 'https://github.com/artexmg/curio-desktop';
+  const logo = fs.readFileSync(path.join(__dirname, '../dist/assets/logo.svg'), 'utf8').trim().replace(/>\s+</g, '><');
   assert.equal(M.PROJECT_URL, repo);
   const sample = share.sharedData(share.SAMPLE, new Set([0, 1]), options);
   for (const page of [
@@ -114,11 +115,31 @@ test('both HTML readers link to the official project once in the footer, outside
     assert.ok(links[0].includes(`href="${repo}"`));
     assert.match(links[0], /target="_blank"/);
     assert.match(links[0], /rel="noopener noreferrer"/);
-    assert.match(links[0], />Get Curio on GitHub ↗<\/a>/);
+    assert.match(links[0], />Get Mimati on GitHub ↗<\/a>/);
+    assert.match(page, /Made with curiosity by Artlabs/);
+    assert.ok(page.includes(logo), 'The offline reader should include the current Mimati mark');
     assert.doesNotMatch(page, /<script|<link |<img [^>]*src="https?:/i);
   }
   assert.ok(!exportShare('json', [card]).includes(repo));
   assert.ok(!JSON.stringify(share.asCurio(sample)).includes(repo));
+});
+
+test('both readers apply only supported themes to HTML and never add a theme to shared JSON', () => {
+  const dataset = {};
+  const context = {CurioModel: M, CurioShareArt, document: {documentElement: {dataset}}};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../dist/share.js'), 'utf8'), context);
+  const render = context.CurioShare.exportShare;
+  const sample = theme => share.sharedData(share.SAMPLE, new Set([0]), {...options, theme});
+  for (const theme of [undefined, 'colibri', 'amate', '"><script>bad</script>']) {
+    dataset.theme = theme;
+    const selected = theme === 'amate' ? 'amate' : 'colibri';
+    for (const page of [render('html', [card]), share.htmlFile(sample(theme), '')]) {
+      assert.ok(page.includes(`<html lang="en" data-theme="${selected}">`));
+      assert.doesNotMatch(page, /<script/);
+    }
+    assert.equal(render('json', [card]), exportShare('json', [card]));
+    assert.deepEqual(share.asCurio(sample(theme), 1234), share.asCurio(sample(), 1234));
+  }
 });
 
 test('a signed page shows one credit and a personal message, even when sharing just one card', () => {
@@ -166,7 +187,7 @@ test('each optional field has its own opt-in in both formats', () => {
   }
 });
 
-test('shared JSON imports as one collection in desktop Curio, with embedded images and fresh IDs', () => {
+test('shared JSON imports as one collection in desktop Mimati, with embedded images and fresh IDs', () => {
   const options = {title: 'Films', tags: true, why: true, notes: true, images: true};
   const rows = [{...card, cover: image}, M.createDemo().items[2]];
   const library = validateLibrary(JSON.parse(exportShare('json', rows, options)));

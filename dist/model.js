@@ -44,7 +44,7 @@ function tags(raw){return [...new Set((Array.isArray(raw)?raw:String(raw||'').sp
 function validImage(v){return typeof v==='string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);}
 function validCover(v){return validImage(v)||typeof v==='string'&&(/^assets\/[a-z-]+\.svg$/.test(v)||/^https:\/\//.test(v)&&!!safeUrl(v));}
 function normalizeLibrary(input,{isolated=false}={}){
- if(!input||input.version!==1||!Array.isArray(input.items)||!Array.isArray(input.collections))throw Error('This is not a Curio backup (version 1).');
+ if(!input||input.version!==1||!Array.isArray(input.items)||!Array.isArray(input.collections))throw Error('Choose a Mimati or Curio backup (version 1).');
  if(input.items.length>20000||input.collections.length>500)throw Error('This backup exceeds the supported library size.');
  const settings={demoDismissed:!!input.settings?.demoDismissed};
  if(input.settings?.types!==undefined)settings.types=normalizeTypes(input.settings.types);

@@ -1,19 +1,25 @@
-:root { color-scheme:light; color:#303b35; background:#f7f7f2; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
+:root { color-scheme:light; color:#00383a; background:#eaf7f4; font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif }
 * { box-sizing:border-box }
 body { display:grid; min-height:100dvh; margin:0; padding:28px; place-items:center }
 main { width:min(100%, 32rem); min-width:0 }
-header { display:flex; align-items:center; font: bold 2.6rem/1 Georgia,serif; letter-spacing:-.065em }
+header { display:flex; align-items:center; font: bold 2.6rem/1 Georgia,serif; letter-spacing:-.045em }
 header img { margin-right:10px }
-header span { color:#b76040 }
+@media (forced-colors: none) {
+  .brand span {
+    background: linear-gradient(#ff792d 30%, currentColor 30%);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
 h1 { font: 400 clamp(2.15rem,6vw,3.1rem)/1.1 Georgia,serif; letter-spacing:-.035em; margin:38px 0 25px }
-section { background:#fffefa; border:1px solid #e1e3da; border-radius:15px; padding:19px 23px; overflow-wrap:anywhere }
-#domain { color:#935035; font-size:.88rem }
+section { background:#fff; border:1px solid #c9e0dc; border-radius:15px; padding:19px 23px; overflow-wrap:anywhere }
+#domain { color:#006963; font-size:.88rem }
 strong { margin-top:6px; font: 1.3rem/1.28 Georgia,serif; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
-p { color:#56635a; margin:20px 0 }
+p { color:#335b58; margin:20px 0 }
 .actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
-a,button { border-radius:9px; background:#a65032; color:white; font:inherit; font-weight:600; padding:10px 18px; border:0; cursor:pointer; text-decoration:none }
-a:hover { background:#8e4126 }
-button { background:transparent; color:#425446; border:1px solid #cfd6ca }
-button:hover { background:#ebeee5 }
-:focus-visible { outline:3px solid #634e46; outline-offset:4px }
+a,button { border-radius:9px; background:#005c5c; color:white; font:inherit; font-weight:600; padding:10px 18px; border:0; cursor:pointer; text-decoration:none }
+a:hover { background:#00383a }
+button { background:transparent; color:#215553; border:1px solid #a7c8c2 }
+button:hover { background:#d5eee9 }
+:focus-visible { outline:3px solid #006963; outline-offset:4px }
 #help { font-size:.9rem; max-width:29rem }

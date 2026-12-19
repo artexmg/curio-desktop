@@ -1,4 +1,4 @@
-// Set only for a trusted, self-hosted Curio web installation.
+// Set only for a trusted, self-hosted Mimati web installation.
 export const WEB_APP = '';
 
 export function makeCapture(values) {

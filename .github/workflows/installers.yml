@@ -54,10 +54,10 @@ jobs:
           hdiutil verify "$image"
           hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$image"
           trap 'hdiutil detach "$mount"' EXIT
-          ditto "$mount/Curio.app" "$RUNNER_TEMP/Curio.app"
-          app="$RUNNER_TEMP/Curio.app"
+          ditto "$mount/Mimati.app" "$RUNNER_TEMP/Mimati.app"
+          app="$RUNNER_TEMP/Mimati.app"
           codesign --verify --deep --strict --verbose=2 "$app"
-          binary="$app/Contents/MacOS/Curio"
+          binary="$app/Contents/MacOS/Mimati"
           test "$(lipo -archs "$binary")" = arm64
           test -s "$app/Contents/Resources/app.asar"
           library="$HOME/Library/Application Support/Curio/curio-library.json"
@@ -80,7 +80,7 @@ jobs:
           done
           if ! test -s "$library" || ! kill -0 "$pid" 2>/dev/null; then
             cat "$RUNNER_TEMP/curio-launch.log"
-            echo "Curio failed to create its first library"
+            echo "Mimati failed to create its first library"
             exit 1
           fi
           node scripts/check-first-launch.cjs "$library"
@@ -132,7 +132,7 @@ jobs:
           sha256sum "$mac" "$win" | tee SHA256SUMS.txt
           gh release create "v$version" "$mac" "$win" SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Curio $version" --notes-file "$notes"
+            --title "Mimati $version" --notes-file "$notes"
 
   verify-downloads:
     needs: release

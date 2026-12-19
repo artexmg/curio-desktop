@@ -1,0 +1,96 @@
+/* The same roles serve the library, editor, settings and sharing controls. */
+:root {
+  color-scheme: light;
+  --bg: #f5faf9;
+  --paper: #ffffff;
+  --sidebar: #e8f5f1;
+  --ink: #00383b;
+  --secondary: #305655;
+  --muted: #496864;
+  --line: #d6e6e2;
+  --strong-line: #9bbeb9;
+  --accent: #006961;
+  --accent-dark: #005653;
+  --accent-hover: #003d3c;
+  --inverse: #004e4c;
+  --status: #248773;
+  --selected: #c4ece0;
+  --hover: #d6efe9;
+  --wash: #e5f5f0;
+  --spark: #ff7928;
+  --focus-ring: #00696124;
+  --note-bg: #fff3e5;
+  --note-line: #f2dcc8;
+  --note-ink: #85411c;
+}
+:root[data-theme="amate"] {
+  --bg: #fbf8f0;
+  --paper: #fffefa;
+  --sidebar: #f1f0e6;
+  --ink: #243d26;
+  --secondary: #46583e;
+  --muted: #5c6852;
+  --line: #e4e3d6;
+  --strong-line: #b3bba5;
+  --accent: #ab4e29;
+  --accent-dark: #934021;
+  --accent-hover: #76341b;
+  --inverse: #3f5140;
+  --status: #65834e;
+  --selected: #e1e8d4;
+  --hover: #e9eddf;
+  --wash: #f0f3e9;
+  --spark: #c95a30;
+  --focus-ring: #bb664626;
+  --note-bg: #f7f0dc;
+  --note-line: #ebe1c6;
+  --note-ink: #6f542d;
+}
+
+/* Tint the dots without breaking the searchable lowercase wordmark. */
+.wordmark { white-space: nowrap; }
+@supports (background-clip: text) {
+  .wordmark span {
+    background: linear-gradient(to bottom, var(--spark) 31%, var(--ink) 31%);
+    background-clip: text;
+    color: transparent;
+  }
+}
+@media (forced-colors: active) {
+  .wordmark span { background: none; color: inherit; }
+}
+
+.theme-picker { padding: 0; margin: 0 0 20px; border: 0; min-width: 0; }
+.theme-picker legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 9px; }
+.theme-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.theme-picker .theme-options label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px;
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.theme-options label:hover { background: var(--bg); }
+.theme-options label:has(:checked) { background: var(--wash); border-color: var(--accent); }
+.theme-options label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.theme-picker .theme-options input[type="radio"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.theme-picker small { display: block; color: var(--muted); font-size: 11px; line-height: 1.4; font-weight: 400; }
+.theme-picker span small { margin-top: 3px; }
+.theme-picker > small { margin-top: 8px; }
+@media (max-width: 445px) {
+  .theme-options { grid-template-columns: 1fr; }
+}

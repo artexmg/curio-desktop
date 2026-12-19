@@ -1,4 +1,4 @@
-// Match Curio 0.1's desktop deep-link contract. Only deliberate selection
+// Keep the original curio:// desktop deep-link contract. Only deliberate selection
 // captures include page text. No script is injected into the current page.
 export function makeDraft(tab, info = {}) {
   const isLink = info.menuItemId === 'link';
@@ -25,7 +25,7 @@ export function makeDraft(tab, info = {}) {
   const deepLink = new URL('curio://save');
   deepLink.search = new URLSearchParams({ url: page.href, title, notes }).toString();
   if (notes.length > 6000 || deepLink.href.length > 24000) {
-    throw new Error('This clipping is too long. Select a shorter passage or paste it into Curio.');
+    throw new Error('This clipping is too long. Select a shorter passage or paste it into Mimati.');
   }
   return { title, domain: page.hostname, deepLink: deepLink.href };
 }

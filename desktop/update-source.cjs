@@ -8,7 +8,7 @@ const api = 'https://api.github.com/repos/artexmg/curio-desktop/releases/';
 const assets = new Set(['Curio-Windows-x64.zip', 'Curio-Mac-Apple-Silicon.dmg']);
 const cdn = new Set(['release-assets.githubusercontent.com', 'objects.githubusercontent.com', 'github-releases.githubusercontent.com']);
 class SourceError extends Error {
-  constructor(code) { super('Curio update source: ' + code); this.code = code; }
+  constructor(code) { super('Mimati update source: ' + code); this.code = code; }
 }
 function fail(code) { throw new SourceError(code); }
 async function guard(code, fn) {
@@ -23,7 +23,7 @@ function createSource({request = globalThis.fetch} = {}) {
       const endpoint = id ? 'assets/' + id : 'latest';
       let response = await request(api + endpoint, {...options, headers: {
         Accept: id ? 'application/octet-stream' : 'application/vnd.github+json',
-        'User-Agent': 'Curio-Desktop'
+        'User-Agent': 'Mimati-Desktop'
       }});
       if (id && response.status === 302) {
         await response.body?.cancel();

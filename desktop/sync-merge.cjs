@@ -17,7 +17,7 @@ const empty = () => ({ version: 1, demoDismissed: false, collections: [], items:
 const shape = (value, keys) => value && typeof value === 'object' && !Array.isArray(value)
   && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 function check(condition) {
-  if (!condition) throw new Error('Invalid Curio sync data. Your local library was left in place.');
+  if (!condition) throw new Error('Invalid sync data. Your local library was left in place.');
 }
 function bounded(snapshot) {
   if (snapshot.items.length > 100000 || snapshot.collections.length > 10000 ||

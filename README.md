@@ -1,7 +1,7 @@
 <div align="center">
   <img src="dist/assets/icon.png" width="76" alt="">
-  <h1>Curio</h1>
-  <p>Made by <strong>Artlabs</strong></p>
+  <h1>Mimati</h1>
+  <p>Made with curiosity by <strong>Artlabs</strong></p>
   <p><strong>Save the link. Remember why.</strong></p>
   <p>A visual library for the articles, videos, recipes and projects you want to come back to.<br>Keep notes and screenshots beside each link, right on your computer.</p>
   <p>
@@ -13,9 +13,13 @@
   <p><a href="docs/guide.md">Getting started</a> &nbsp; · &nbsp; <a href="extension-preview/README.md">Chrome &amp; Edge clipper</a> &nbsp; · &nbsp; <a href="https://github.com/artexmg/curio-desktop/releases/latest">Release notes and checksums</a></p>
 </div>
 
+**Mimati is the new name for Curio.** This branch includes the new themes. The download links point to the latest published version, which may still say Curio. Both versions use the same library.
+
 **Already using Curio on Windows?** [Read the migration steps](docs/guide.md#moving-from-an-early-build) before switching. Windows updates now use notifications and a ZIP.
 
-![Curio’s card grid with illustrated covers for a film project, a programming toolkit, a recipe, guitar lessons, an archive and Blender.](docs/images/library.png)
+![Mimati’s card grid with illustrated covers for a film project, a programming toolkit, a recipe, guitar lessons, an archive and Blender.](docs/images/library.png)
+
+Choose **On this device → Theme** to switch between **Colibrí** (teal and mint, shown above) and [**Amate**](docs/images/amate.png) (clay and cream). HTML pages you share keep the colors you chose.
 
 Open a card to visit the original in your browser. Choose **Edit** to read your notes. If you feel like browsing, **Rediscover** picks a card at random.
 
@@ -31,7 +35,7 @@ Imagine the final shot of a film. The street has gone blue, but one kitchen wind
 
 ### 1. Write down the idea
 
-Drag a link from your browser into Curio. Put the idea in **Why I saved this** so you can see it on the card. Use **My notes** for what to try next, and paste a still from the scene alongside it.
+Drag a link from your browser into Mimati. Put the idea in **Why I saved this** so you can see it on the card. Use **My notes** for what to try next, and paste a still from the scene alongside it.
 
 <p align="center">
   <img src="docs/images/editor.png" width="590" alt="A DaVinci Resolve card with a reminder about the first five minutes after sunset and a note to try a cool blue grade while keeping the kitchen window warm.">
@@ -41,17 +45,17 @@ Drag a link from your browser into Curio. Put the idea in **Why I saved this** s
 
 Give the Resolve and Blender cards the same **Short film** tag. Each can carry another tag, like **Color** or **Lighting**. Click **Short film** to see both together, or search for a detail you remember, like “kitchen.”
 
-![Curio’s film collection in list view, filtered to the two cards tagged Short film.](docs/images/collection.png)
+![Mimati’s film collection in list view, filtered to the two cards tagged Short film.](docs/images/collection.png)
 
 ### 3. Send the idea to a friend
 
-Choose **Share results** and name the selection *Light after dusk*. Save an **HTML page** your friend can open in a browser or a **Curio JSON file** they can import.
+Choose **Share results** and name the selection *Light after dusk*. Save an **HTML page** your friend can open in a browser or a **Mimati JSON file** they can import.
 
-Your friend can read the page offline. If they want a library of their own, **Get Curio on GitHub** at the bottom brings them here for downloads.
+Your friend can read the page offline. If they want a library of their own, **Get Mimati on GitHub** at the bottom brings them here for downloads.
 
 Add your name or nickname under **Curated by** and a short message for your friend. The preview shows how they'll appear on the HTML page.
 
-HTML includes clickable cover thumbnails by default. **Find website previews** looks up missing images, and Curio fills any gaps with illustrations. You can turn off covers and choose whether to include notes, tags and clippings. Titles and full URLs always travel with the file.
+HTML includes clickable cover thumbnails by default. **Find website previews** looks up missing images, and Mimati fills any gaps with illustrations. You can turn off covers and choose whether to include notes, tags and clippings. Titles and full URLs always travel with the file.
 
 ![The sharing dialog showing the selected cards, optional fields and a preview of Light after dusk as the reader will see it.](docs/images/sharing.png)
 
@@ -60,9 +64,9 @@ HTML includes clickable cover thumbnails by default. **Find website previews** l
 [See the finished page](docs/images/reader.png) or try it yourself. Choose **Download raw file** on either GitHub file page below.
 
 - [light-after-dusk.html](docs/examples/light-after-dusk.html) opens in a browser. See the two cards exactly as a friend would receive them.
-- [light-after-dusk.json](docs/examples/light-after-dusk.json) adds the cards to Curio. Choose **On this device → Import a collection** and select the file. Curio skips links you already have.
+- [light-after-dusk.json](docs/examples/light-after-dusk.json) adds the cards to Mimati. Choose **On this device → Import a collection** and select the file. Mimati skips links you already have.
 
-## A few other ways to use Curio
+## A few other ways to use Mimati
 
 | Save | Leave yourself a clue | Find it later |
 | --- | --- | --- |
@@ -72,7 +76,7 @@ HTML includes clickable cover thumbnails by default. **Find website previews** l
 
 ## Where your library lives
 
-Curio works locally without a Curio account. Notes and saved images are available offline. Links still point to the original sites. Export a JSON backup whenever you like.
+Mimati works locally without a Mimati account. Notes and saved images are available offline. Links still point to the original sites. Export a JSON backup whenever you like.
 
 For a second computer, choose **Sync devices** and connect a private OneDrive, Dropbox or network folder. Use the same folder on your other Mac or PC. Everyone with access to that folder can read the whole library, including archived cards. Send a share file when you only want someone to see a selection.
 

@@ -88,7 +88,8 @@ async function photograph(web) {
         width:Math.ceil(r.width) + 60, height:Math.ceil(r.height) + 60};
     })()`);
     assert.ok(clip.x >= 0 && clip.y >= 0);
-    if (name === 'about') assert.ok(clip.width > 380 && clip.height > 360);
+    if (name === 'theme') assert.ok(clip.width > 440 && clip.height > 500);
+    else if (name === 'about') assert.ok(clip.width > 380 && clip.height > 360);
     else assert.ok(clip.width > 800 && clip.height > 500);
     const {data} = await command('Page.captureScreenshot', {
       format: 'png', clip: {...clip, scale: 1}, captureBeyondViewport: true, fromSurface: true
@@ -114,6 +115,12 @@ async function photograph(web) {
   await click('[data-action="about"]');
   await capture('about', '#about-dialog[open]');
   await click('#about-dialog button');
+  await click('.theme-picker [value="amate"]');
+  await capture('theme', '#small-dialog[open]');
+  await click('#small-dialog [data-small="close"]');
+  await capture('amate');
+  await click('.device-button');
+  await click('.theme-picker [value="colibri"]');
   await click('#small-dialog [data-small="close"]');
   await resize(1260, 920);
   await click('[data-layout="compact"]');
@@ -163,8 +170,8 @@ async function photograph(web) {
 
   // Verify what a friend sees by reopening the actual file in an isolated
   // browser window with no app bridge and no network.
-  const reader = new BrowserWindow({width:1080, height:840,
-    webPreferences:{sandbox:true, nodeIntegration:false, contextIsolation:true, partition:'readme-export'}});
+  const reader = new BrowserWindow({width:1080, height:840, show:false,
+    webPreferences:{offscreen:true, backgroundThrottling:false, sandbox:true, nodeIntegration:false, contextIsolation:true, partition:'readme-export'}});
   web = reader.webContents;
   web.session.enableNetworkEmulation({offline:true});
   await reader.loadFile(path.join(examplesDir, 'light-after-dusk.html'));

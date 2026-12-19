@@ -63,10 +63,10 @@ async function openCapture(destination) {
     const url = destination === 'desktop' ? desktopCaptureUrl(capture) : webCaptureUrl(capture);
     await chrome.tabs.create({ url });
     showStatus(destination === 'desktop'
-      ? 'Opening Curio. If your browser asks, allow it to open the desktop app.'
-      : 'Opening the clipping in Curio. Review it there, then save.');
+      ? 'Opening Mimati. If your browser asks, allow it to open the desktop app.'
+      : 'Opening the clipping in Mimati. Review it there, then save.');
   } catch (error) {
-    showStatus(error?.message || 'Could not open Curio. Check that the app is installed.', true);
+    showStatus(error?.message || 'Could not open Mimati. Check that the app is installed.', true);
   } finally {
     desktopButton.disabled = false;
     webButton.disabled = false;

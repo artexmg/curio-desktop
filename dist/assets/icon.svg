@@ -1,1 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none"><rect width="512" height="512" rx="112" fill="#F3EFE5"/><path d="M136 119a31 31 0 0 1 31-31h178a31 31 0 0 1 31 31v305l-120-77-120 77Z" fill="#C87550"/><path d="M256 289c-86 0-111-103-34-129 43-17 86 0 86 43 0 34-34 60-86 60" stroke="#FAF3E5" stroke-width="29" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 448">
+  <defs>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="#13a39c"/>
+      <stop offset=".015" stop-color="#027574"/>
+      <stop offset=".46" stop-color="#026060"/>
+      <stop offset=".98" stop-color="#003b3b"/>
+      <stop offset="1" stop-color="#002f2f"/>
+    </linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="180" y1="242" x2="132" y2="353">
+      <stop stop-color="#c7c1a8"/>
+      <stop offset=".21" stop-color="#e6e0cc"/>
+      <stop offset=".57" stop-color="#f4eede"/>
+      <stop offset="1" stop-color="#fcf6e9"/>
+    </linearGradient>
+    <linearGradient id="farWing" x2=".25" y2="1">
+      <stop stop-color="#fcf7ed"/>
+      <stop offset=".68" stop-color="#f9f3e5"/>
+      <stop offset="1" stop-color="#f3eddb"/>
+    </linearGradient>
+    <linearGradient id="bib" x2=".78" y2=".46">
+      <stop stop-color="#ed661f"/>
+      <stop offset=".74" stop-color="#ff842c"/>
+      <stop offset="1" stop-color="#ee661f"/>
+    </linearGradient>
+    <linearGradient id="wing" x1=".1" y1=".91" x2=".86" y2=".27">
+      <stop stop-color="#c2e8db"/>
+      <stop offset=".77" stop-color="#c9ecdf"/>
+      <stop offset="1" stop-color="#addccd"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
+      <feOffset dx="2" dy="13" result="offset"/>
+      <feFlood flood-color="#002022" flood-opacity=".46"/>
+      <feComposite in2="offset" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="448" height="448" rx="122" fill="url(#tile)"/>
+  <g filter="url(#shadow)">
+    <path fill="url(#fold)" d="M145 405V308Q145 258 176 239L257 257V405L201 362Z"/>
+    <path fill="url(#farWing)" d="M147 150C133 99 116 42 143 48Q222 71 260 148L247 191Z"/>
+    <path fill="url(#bib)" d="M257 304C278 274 329 259 356 169Q364 146 379 133L288 146L246 212Z"/>
+    <path fill="#fcf7ed" d="M225 207Q247 177 260 147C277 110 311 99 346 121C359 129 364 128 413 123Q424 122 417 126Q307 149 281 241Z"/>
+    <circle cx="319" cy="141" r="8.5" fill="#004344"/>
+    <path fill="url(#wing)" d="M49 110Q47 96 65 101Q160 122 248 173C293 202 291 250 257 304C257 241 65 251 49 110Z"/>
+    <path d="M49 110Q47 96 65 101Q160 122 248 173M260 147C277 110 311 99 346 121C359 129 364 128 413 123M417 126Q307 149 281 241" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>
+  </g>
+</svg>

@@ -29,7 +29,7 @@ test('updates use only the fixed public release without sign-in or cookies', asy
   assert.equal(url, api + 'latest');
   assert.equal(options.credentials, 'omit');
   assert.equal(options.redirect, 'manual');
-  assert.deepEqual(options.headers, {Accept: 'application/vnd.github+json', 'User-Agent': 'Curio-Desktop'});
+  assert.deepEqual(options.headers, {Accept: 'application/vnd.github+json', 'User-Agent': 'Mimati-Desktop'});
 });
 
 test('malformed replies, throttling and provider exceptions give generic errors', async t => {
@@ -54,7 +54,7 @@ test('asset downloads allow a single direct HTTPS redirect to GitHub release sto
   await f.source.download(asset, f.dest);
   assert.equal(f.requests.length, 2);
   assert.equal(f.requests[0][0], api + 'assets/32');
-  assert.deepEqual(f.requests[0][1].headers, {Accept:'application/octet-stream', 'User-Agent':'Curio-Desktop'});
+  assert.deepEqual(f.requests[0][1].headers, {Accept:'application/octet-stream', 'User-Agent':'Mimati-Desktop'});
   assert.equal(f.requests[1][0], signed);
   assert.equal(f.requests[1][1].headers, undefined);
   for (const [, opts] of f.requests) {

@@ -8,6 +8,7 @@ const { getMetadata, getSharePreview } = require('./metadata.cjs');
 const { createSource } = require('./update-source.cjs');
 const { createUpdater } = require('./updater.cjs');
 const { createSync, syncFolder } = require('./sync.cjs');
+const { claimProfile } = require('./profile.cjs');
 
 const indexPath = path.resolve(__dirname, '../dist/index.html');
 const indexUrl = pathToFileURL(indexPath).href;
@@ -18,7 +19,6 @@ let metadataInFlight = 0;
 let updater;
 let syncing = Promise.resolve();
 let shutdown = 'running';
-app.setName('Curio');
 const version = app.isPackaged ? app.getVersion() : require('../package.json').version;
 
 function capture(raw) {
@@ -38,7 +38,7 @@ function external(raw) {
 }
 function assertSender(event) {
   if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame || event.senderFrame.url.split(/[?#]/)[0] !== indexUrl) {
-    throw new Error('This operation is only available to the Curio window.');
+    throw new Error('This operation is only available to the Mimati window.');
   }
 }
 function registerHandlers() {
@@ -52,13 +52,13 @@ function registerHandlers() {
       if (action === 'publish') return store.publish();
       if (action === 'connect') {
         const picker = await dialog.showOpenDialog(mainWindow, {
-          title:'Choose a private folder for Curio Sync', properties:['openDirectory', 'createDirectory']
+          title:'Choose a private folder for device sync', properties:['openDirectory', 'createDirectory']
         });
         if (picker.canceled || !picker.filePaths[0]) return store.state();
         const folder = syncFolder(picker.filePaths[0]);
         const choice = await dialog.showMessageBox(mainWindow, {
           type:'question', title:'Sync devices', message:'Merge your entire library with this folder?',
-          detail:folder + '\n\nAnyone with access can read and change your links, notes and images, including archived cards. Choose a private folder you control. Curio saves a local backup first. Changes and deletions will sync across connected devices.',
+          detail:folder + '\n\nAnyone with access can read and change your links, notes and images, including archived cards. Choose a private folder you control. Mimati saves a local backup first. Changes and deletions will sync across connected devices.',
           buttons:['Connect and merge', 'Cancel'], cancelId:1, defaultId:1
         });
         return choice.response === 0 && shutdown === 'running' ? store.connect(folder) : store.state();
@@ -83,8 +83,8 @@ function registerHandlers() {
     }
     if (format === 'json') validateLibrary(JSON.parse(content));
     const result = await dialog.showSaveDialog(mainWindow, {
-      title:'Save a copy to share', defaultPath:'Curio-share.' + format,
-      filters:[{name:format === 'html' ? 'Web page' : 'Curio collection', extensions:[format]}]
+      title:'Save a copy to share', defaultPath:'Mimati-share.' + format,
+      filters:[{name:format === 'html' ? 'Web page' : 'Mimati collection', extensions:[format]}]
     });
     if (result.canceled || !result.filePath) return {canceled:true};
     if (path.extname(result.filePath).toLowerCase() !== '.' + format) throw Error('Unexpected file extension.');
@@ -99,11 +99,11 @@ function registerHandlers() {
     if (action === 'disable') return updater.disable();
     if (action === 'enable' && !updater.state().enabled) {
       const {response} = await dialog.showMessageBox(mainWindow, {
-        type: 'question', title: 'Curio updates',
-        message: process.platform === 'win32' ? 'Turn on update notifications?' : 'Turn on automatic updates for Curio?',
+        type: 'question', title: 'Mimati updates',
+        message: process.platform === 'win32' ? 'Turn on update notifications?' : 'Turn on automatic updates for Mimati?',
         detail: process.platform === 'win32'
-          ? 'Curio checks GitHub for new releases. You choose when to download the ZIP. Quitting Curio never starts an installer.'
-          : 'Curio downloads updates from GitHub. You choose when to open the Mac installer.',
+          ? 'Mimati checks GitHub for new releases. You choose when to download the ZIP. Quitting Mimati never starts an installer.'
+          : 'Mimati downloads updates from GitHub. You choose when to open the Mac installer.',
         buttons: ['Turn on', 'Cancel'], cancelId: 1, defaultId: 1
       });
       if (response === 0 && shutdown === 'running') return updater.enable();
@@ -126,14 +126,14 @@ function registerHandlers() {
   ipcMain.handle('curio:export', async (event, value) => {
     assertSender(event);
     const library = validateLibrary(value);
-    const result = await dialog.showSaveDialog(mainWindow, { title: 'Export your Curio library', defaultPath: `Curio-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'Curio library', extensions: ['json'] }] });
+    const result = await dialog.showSaveDialog(mainWindow, { title: 'Export your Mimati library', defaultPath: `Mimati-backup-${new Date().toISOString().slice(0, 10)}.json`, filters: [{ name: 'Mimati library', extensions: ['json'] }] });
     if (result.canceled || !result.filePath) return { canceled: true };
     await fs.writeFile(result.filePath, JSON.stringify(library, null, 2), { mode: 0o600 });
     return { canceled: false, filePath: result.filePath };
   });
   ipcMain.handle('curio:import', async event => {
     assertSender(event);
-    const result = await dialog.showOpenDialog(mainWindow, { title: 'Import a Curio library', properties: ['openFile'], filters: [{ name: 'Curio library', extensions: ['json'] }] });
+    const result = await dialog.showOpenDialog(mainWindow, { title: 'Import a Mimati library', properties: ['openFile'], filters: [{ name: 'Mimati library', extensions: ['json'] }] });
     if (result.canceled || !result.filePaths[0]) return null;
     const library = await readLibrary(result.filePaths[0]);
     if (!library) throw new Error('The selected file could not be read.');
@@ -151,7 +151,7 @@ function showAbout() {
   else show();
 }
 function createWindow() {
-  mainWindow = new BrowserWindow({ width: 1440, height: 950, minWidth: 760, minHeight: 600, backgroundColor: '#f6f5f0', title: 'Curio', autoHideMenuBar: true,
+  mainWindow = new BrowserWindow({ width: 1440, height: 950, minWidth: 760, minHeight: 600, backgroundColor: '#f6fbfa', title: 'Mimati', icon: path.resolve(__dirname, '../dist/assets/icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), nodeIntegration: false, contextIsolation: true,
       sandbox: true, webSecurity: true, spellcheck: true, additionalArguments: ['--curio-version=' + version] }
   });
@@ -166,7 +166,7 @@ function createWindow() {
   mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.loadFile(indexPath);
   const mac = process.platform === 'darwin';
-  const about = { id: 'about-curio', label: 'About Curio', click: showAbout };
+  const about = { id: 'about-curio', label: 'About Mimati', click: showAbout };
   const template = [
     ...(mac ? [{ label: app.name, submenu: [
       about, { type: 'separator' }, { role: 'services' }, { type: 'separator' },
@@ -181,7 +181,7 @@ function createWindow() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
-const singleInstance = app.requestSingleInstanceLock();
+const singleInstance = claimProfile(app);
 if (!singleInstance) app.quit();
 else {
   app.on('second-instance', (_event, argv) => {
@@ -230,7 +230,7 @@ else {
     };
     updater.prepareQuit();
     drain()
-      .catch(() => { console.error('Could not finish saving Curio before quitting.'); })
+      .catch(() => { console.error('Could not finish saving Mimati before quitting.'); })
       .finally(() => {
         // Electron resets its quitting flag after the cancelled event returns.
         setImmediate(() => { shutdown = 'finished'; app.quit(); });

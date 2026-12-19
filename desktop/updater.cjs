@@ -17,7 +17,7 @@ function versionParts(version) {
   return version.split('.').map(Number);
 }
 
-// Only the stable package published by Curio's GitHub Actions account is eligible.
+// Only the stable package published by Mimati's GitHub Actions account is eligible.
 // No asset URL, install path or command line is taken from the release description.
 function selectAsset(release, current, name) {
   if (!release || release.draft !== false || release.prerelease !== false ||
@@ -53,7 +53,7 @@ async function markDownload(file, platform) {
   if (platform === 'darwin') {
     const stamp = Math.floor(Date.now() / 1000).toString(16);
     await promisify(execFile)('/usr/bin/xattr', ['-w', 'com.apple.quarantine',
-      '0081;' + stamp + ';Curio;' + randomUUID(), file], { timeout: 5000 });
+      '0081;' + stamp + ';Mimati;' + randomUUID(), file], { timeout: 5000 });
   }
 }
 

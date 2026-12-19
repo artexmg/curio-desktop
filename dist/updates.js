@@ -6,8 +6,8 @@
   const dialog = document.querySelector('#small-dialog');
   let state = {version: desktop.version, status: 'unsupported'};
   const errors = {
-    STORAGE: 'Curio could not save the update or preference. Check free space and file permissions.',
-    THROTTLED: 'GitHub is temporarily limiting requests. Curio will try again later.',
+    STORAGE: 'Mimati could not save the update or preference. Check free space and file permissions.',
+    THROTTLED: 'GitHub is temporarily limiting requests. Mimati will try again later.',
     INVALID: 'This release did not pass the publisher or version checks. Nothing was installed.',
     INTEGRITY: 'The download failed its checksum check. Nothing was installed. Please try again.',
     OFFLINE: 'Could not reach the release. Check your connection and try again.',
@@ -31,8 +31,8 @@
   }
   function message() {
     if (state.status === 'error') return errors[state.error] || errors.RETRY;
-    if (available()) return 'Curio ' + state.available + ' is available. Visit GitHub for the Windows ZIP and instructions.';
-    if (canInstall()) return 'Curio ' + state.available + ' is ready. Open the disk image, quit Curio, then drag the new copy into Applications.';
+    if (available()) return 'Mimati ' + state.available + ' is available. Visit GitHub for the Windows ZIP and instructions.';
+    if (canInstall()) return 'Mimati ' + state.available + ' is ready. Open the disk image, quit Mimati, then drag the new copy into Applications.';
     if (state.status === 'unsupported') return 'Install updates from the release page on this computer.';
     if (state.status === 'current') return 'You’re up to date.';
     if (busy()) return label();
@@ -59,9 +59,9 @@
       <div class="update-info" role="status">
         <strong></strong><div></div><small></small>
       </div>
-      ${supported ? `<p>When enabled, Curio checks at launch and every six hours while running. ${isMac()
+      ${supported ? `<p>When enabled, Mimati checks at launch and every six hours while running. ${isMac()
         ? 'New versions download automatically. You finish the install in Applications.'
-        : 'On Windows, Curio only checks for updates. You choose when to download and open the ZIP.'}</p>` : ''}
+        : 'On Windows, Mimati only checks for updates. You choose when to download and open the ZIP.'}</p>` : ''}
       ${isWindows() ? '<p>If your security software flags a file, stop and review the alert. Leave protection on and any blocked file in quarantine.</p>' : ''}
       <div class="update-actions">
         ${supported && !enabled ? '<button type="button" class="primary-button" data-update="enable" ' + (busy() ? 'disabled' : '') + '>' + (isWindows() ? 'Turn on notifications' : 'Turn on automatic updates') + '</button>' : ''}
@@ -73,7 +73,7 @@
         <a target="_blank" rel="noopener noreferrer" href="${releases}">${isWindows() ? 'Windows ZIP &amp; instructions' : 'View releases'} ↗</a></div>`;
     const info = panel.querySelector('.update-info');
     info.classList.toggle('update-error', state.status === 'error');
-    info.querySelector('strong').textContent = 'Curio ' + state.version + (supported ? (enabled ? ' · On' : ' · Off') : '');
+    info.querySelector('strong').textContent = 'Mimati ' + state.version + (supported ? (enabled ? ' · On' : ' · Off') : '');
     info.querySelector('div').textContent = message();
     info.querySelector('small').textContent = state.lastChecked
       ? 'Last checked ' + new Date(state.lastChecked).toLocaleString() : '';

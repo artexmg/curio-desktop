@@ -23,11 +23,11 @@
   },
   "build": {
     "appId": "io.github.artexmg.curio",
-    "productName": "Curio",
+    "productName": "Mimati",
     "asar": true,
     "directories": { "output": "release" },
     "files": ["dist/**/*", "desktop/*.cjs", "!desktop/*.test.cjs", "package.json"],
-    "protocols": [{ "name": "Save to Curio", "schemes": ["curio"] }],
+    "protocols": [{ "name": "Save to Mimati", "schemes": ["curio"] }],
     "mac": {
       "icon": "desktop/icon.icns",
       "category": "public.app-category.productivity",
@@ -41,7 +41,7 @@
       "artifactName": "Curio-Mac-Apple-Silicon.${ext}",
       "sign": false
     },
-    "win": { "icon": "desktop/icon.ico", "artifactName": "Curio-Windows-x64.${ext}", "target": [{ "target": "zip", "arch": ["x64"] }] },
+    "win": { "executableName": "Curio", "icon": "desktop/icon.ico", "artifactName": "Curio-Windows-x64.${ext}", "target": [{ "target": "zip", "arch": ["x64"] }] },
     "artifactName": "Curio-${version}-${os}-${arch}.${ext}"
   }
 }
