@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {claimProfile} = require('./profile.cjs');
-const {build} = require('../package.json');
+const {build, name: packageName} = require('../package.json');
 
 // Model Electron's name-based defaults and explicit path overrides without
 // reading from or writing to the user's actual profile.
@@ -50,14 +50,27 @@ test('a second instance respects an existing lock and never redirects an isolate
   }
 });
 
-test('pre-resolved product paths use the same library unless explicitly requested', () => {
-  const product = path.join('appData', 'Mimati');
-  for (const explicit of [true, false]) {
-    const app = fakeApp({userData: product, sessionData: product});
-    app.commandLine.hasSwitch = name => explicit && name === 'user-data-dir';
-    claimProfile(app);
-    const expected = explicit ? product : path.join('appData', 'Curio');
-    assert.equal(app.getPath('userData'), expected);
-    assert.equal(app.getPath('sessionData'), expected);
+test('packaged Electron can start with the npm package name and no productName', () => {
+  const app = fakeApp({});
+  app.name = packageName;
+  claimProfile(app);
+  const directory = path.join('appData', 'Curio');
+  assert.deepEqual(app.lock, {name: 'Curio', userData: directory, sessionData: directory});
+  assert.equal(app.name, 'Mimati');
+  assert.equal(app.getPath('userData'), directory);
+  assert.equal(app.getPath('sessionData'), directory);
+});
+
+test('cached product and package paths use the same library unless explicitly requested', () => {
+  for (const name of [build.productName, packageName]) {
+    const product = path.join('appData', name);
+    for (const explicit of [true, false]) {
+      const app = fakeApp({userData: product, sessionData: product});
+      app.commandLine.hasSwitch = key => explicit && key === 'user-data-dir';
+      claimProfile(app);
+      const expected = explicit ? product : path.join('appData', 'Curio');
+      assert.equal(app.getPath('userData'), expected);
+      assert.equal(app.getPath('sessionData'), expected);
+    }
   }
 });
