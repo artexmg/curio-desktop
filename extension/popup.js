@@ -24,7 +24,7 @@ async function initialize() {
     sourceTabId = tab.id;
     form.elements.url.value = tab.url;
     form.elements.title.value = (tab.title || '').slice(0, 300);
-    form.elements.why.focus();
+    form.elements.notes.focus();
   } catch {
     showStatus('Could not read this tab. You can paste a page address above.', true);
   }

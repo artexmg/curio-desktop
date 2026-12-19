@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCapture, desktopCaptureUrl, webCaptureUrl } from './capture.mjs';
+import { parseCapture } from '../desktop/library.cjs';
+
+test('a single note with an appended selection reaches the desktop and web editors intact', () => {
+  const values = {url: 'https://example.com/article', title: 'Cámara', notes: 'Film idea\n\nA passage with & and ñ.'};
+  const expected = {...values, why: ''};
+  assert.deepEqual(parseCapture(desktopCaptureUrl(values)), expected);
+  const web = new URL(webCaptureUrl(values, 'https://example.org/'));
+  assert.deepEqual(JSON.parse(decodeURIComponent(web.hash.slice('#capture='.length))), expected);
+});
 
 test('rejects executable URLs and credential-bearing addresses', () => {
   for (const url of ['javascript:alert(1)', 'file:///etc/passwd', 'data:text/html,x', 'https://user:secret@example.com', 'not a url']) {

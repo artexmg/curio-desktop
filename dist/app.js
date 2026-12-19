@@ -6,9 +6,9 @@ const paths={
  share:'M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2',sync:'M20 7a9 9 0 0 0-16 2M20 3v5h-5M4 17a9 9 0 0 0 16-2M4 21v-5h5',edit:'M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z',search:'m21 21-4.7-4.7 M19 10.5a8.5 8.5 0 1 1-17 0 8.5 8.5 0 0 1 17 0',plus:'M12 5v14M5 12h14',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',star:'m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z',archive:'M4 8h16v12H4zM3 3h18v5H3zM9 12h6',shuffle:'m3 5 4 0 10 14h4M17 15l4 4-4 4M3 19h4l10-14h4M17 1l4 4-4 4',folder:'M3 6h6l2 2h10v12H3z',arrow:'M7 17 17 7M7 7h10v10',close:'m6 6 12 12M6 18 18 6',dots:'M5 12h.01M12 12h.01M19 12h.01',check:'m5 12 4 4L19 6',download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',upload:'M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',link:'m10 14 4-4M9 16l-2 2a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0M15 8l2-2a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0',video:'m9 7 8 5-8 5zM3 4h18v16H3z',article:'M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3',repository:'m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18',recipe:'M5 3v6a3 3 0 0 0 6 0V3M8 3v18M18 3v18m0-18c-4 3-4 9 0 9',report:'M4 3h16v18H4zM8 17v-5m4 5V7m4 10v-8',image:'M3 3h18v18H3zM3 17l6-6 4 4 3-3 5 5M8 7h.01',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',chevron:'m9 5 7 7-7 7',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',menu:'M4 6h16M4 12h16M4 18h16',heart:'M20 5c-3-3-6-1-8 1-2-2-5-4-8-1-4 4 0 8 8 15 8-7 12-11 8-15',restore:'M3 5v6h6M3 11a9 9 0 1 1 2 7'};
 function icon(name,cls=''){return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.link}"/></svg>`;}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-let library, db, saveQueue=Promise.resolve(), current={view:'all',collection:'',type:'all',query:'',sort:'newest',tag:'',layout:CurioViews.read()}, draft, editorDirty=false, formBusy=false, libraryBusy=false;
+let library, db, saveQueue=Promise.resolve(), current={view:'all',collection:'',type:'all',query:'',sort:MimatiOrder.sort(),tag:'',layout:CurioViews.read()}, draft, editorDirty=false, formBusy=false, libraryBusy=false;
 const desktop=window.curioDesktop;
-const appVersion = desktop?.version || '0.2.0';
+const appVersion = desktop?.version || '0.3.0';
 const about = document.querySelector('#about-dialog');
 about.querySelector('[data-theme-icon]').src = MimatiTheme.icon;
 const projectUrl = M.PROJECT_URL;
@@ -28,7 +28,15 @@ async function writeLibrary(data){const snapshot=structuredClone(data);if(new Bl
 async function commit(next,message){if(libraryBusy){toast('Finishing the previous save. Please try again in a moment.');return false;}libraryBusy=true;app.inert=true;try{await writeLibrary(next);library=next;render();window.CurioSync?.schedule();if(message)toast(message);return true;}catch(e){toast(e.message?.includes('180 MB')?e.message:'Could not save. Your previous collection is safe. Export a backup and try again.',true);console.error(e);return false;}finally{libraryBusy=false;app.inert=false;}}
 function toast(message,error=false){const el=document.createElement('div');el.className='toast'+(error?' error':'');el.innerHTML=icon(error?'close':'check')+`<span>${esc(message)}</span>`;document.querySelector('#toasts').append(el);setTimeout(()=>el.remove(),error?9000:4200);}
 const activeItems=()=>library.items.filter(i=>!i.archived);
-function currentItems(){return M.filterItems(library.items,current);}
+function currentItems() {
+ const items = current.sort === 'manual' ? MimatiOrder.arrange(library.items) : library.items;
+ return M.filterItems(items, current);
+}
+function resultsLabel(count) {
+ const hint = current.sort === 'manual' && count > 1
+   ? '<span class="manual-hint">Drag the grip or click it to move a save on this device.</span>' : '';
+ return `<span>${current.query?'SEARCH RESULTS':current.view==='archive'?'ARCHIVED':current.view==='favorites'?'FAVORITES':'THE COLLECTION'}</span>${hint}<span>${count} ${count===1?'save':'saves'}</span>`;
+}
 function collectionTopics() {
  if (current.view !== 'collection') return '';
  const pool = M.filterItems(library.items, {...current, tag:''});
@@ -63,14 +71,15 @@ function render(){
  const heading=current.view==='favorites'?'The ones you love.':current.view==='archive'?'Kept for another day.':current.view==='collection'?collection?.name||'Collection':'A home for your curiosity.';
  const sub=current.view==='all'?'Good finds, bright ideas, and the reasons they matter.':current.view==='favorites'?'A little closer to hand.':current.view==='archive'?'Out of the way. Always here when you need them.':'A collection of things worth coming back to.';
  const sample=library.items.some(i=>i.demo)&&!library.settings.demoDismissed;
- app.innerHTML=`<aside class="sidebar"><a class="brand" href="#" aria-label="Mimati home"><img data-theme-icon src="${MimatiTheme.icon}" alt=""><span class="wordmark">m<span>i</span>mat<span>i</span></span></a><div class="workspace"><span class="workspace-mark">A</span><div>My collection<small>A little world of your own</small></div>${icon('chevron')}</div><nav class="primary-nav" aria-label="Library"><button data-view="all" class="nav-button ${current.view==='all'?'active':''}">${icon('grid')}<span>All saves</span><em>${active.length}</em></button><button data-view="favorites" class="nav-button ${current.view==='favorites'?'active':''}">${icon('star')}<span>Favorites</span><em>${active.filter(i=>i.favorite).length}</em></button><button data-action="rediscover" class="nav-button">${icon('shuffle')}<span>Rediscover</span></button><button data-view="archive" class="nav-button ${current.view==='archive'?'active':''}">${icon('archive')}<span>Archive</span></button></nav><div class="sidebar-heading">COLLECTIONS<button class="icon-button" data-action="new-collection" aria-label="New collection">${icon('plus')}</button></div><nav class="collection-nav" aria-label="Collections">${library.collections.map(c=>`<div class="collection-row ${current.view==='collection'&&current.collection===c.id?'active':''}"><button data-collection="${esc(c.id)}"><i style="--collection:${c.color}"></i><span>${esc(c.name)}</span><em>${active.filter(i=>i.collectionId===c.id).length}</em></button><button class="collection-more" data-edit-collection="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">${icon('dots')}</button></div>`).join('')}</nav><button class="new-collection" data-action="new-collection">${icon('plus')}New collection</button><div class="sidebar-bottom"><div class="little-note">Save the link.<br><em>Remember why.</em></div>${window.CurioSync?`<button class="sync-button" data-sync="show">${icon('sync')}<span>Sync devices<small data-sync-status></small></span></button>`:''}<button class="device-button" data-action="settings">${icon('settings')}<span>On this device<small>Backups & settings</small></span><i class="status-dot"></i></button></div></aside><div class="main-shell"><header class="topbar"><button class="icon-button mobile-menu" data-action="toggle-menu" aria-label="Toggle navigation">${icon('menu')}</button><div class="breadcrumb">Personal library <span>/</span> <b>${esc(current.view==='collection'?collection?.name:current.view==='favorites'?'Favorites':current.view==='archive'?'Archive':'All saves')}</b></div><div class="search-wrap">${icon('search')}<input id="search" type="search" placeholder="Find something you saved…" aria-label="Search your collection" value="${esc(current.query)}"><kbd>/</kbd></div><button class="primary-button add-save" data-action="add" title="Save a note, or drag a link anywhere onto your library">${icon('plus')}<span>Save something</span></button></header><main><section class="page-heading"><div class="eyebrow">YOUR VERY OWN CORNER OF THE INTERNET</div><div class="heading-row"><h1>${esc(heading)}</h1>${collection?`<button type="button" class="secondary-button share-collection" data-action="share-collection" ${items.length?'':'disabled'}>${icon('share')}<span>${collectionShareLabel(items.length)}</span></button>`:`<span class="saved-total">${active.length}<small>things worth keeping</small></span>`}</div><p>${esc(sub)}</p></section>${sample?`<div class="sample-banner"><span>${icon('sun')}A few examples to make yourself at home.</span><button data-action="start-fresh">Start my collection ${icon('arrow')}</button><button class="icon-button" data-action="dismiss-demo" aria-label="Dismiss examples banner">${icon('close')}</button></div>`:''}<div class="library-toolbar">${CurioTypes.filters()}<div class="view-tools"><select id="sort" aria-label="Sort saved items"><option value="newest" ${current.sort==='newest'?'selected':''}>Recently saved</option><option value="oldest" ${current.sort==='oldest'?'selected':''}>Oldest first</option><option value="title" ${current.sort==='title'?'selected':''}>Title A–Z</option></select>${CurioViews.controls()}</div></div><div id="collection-topics">${collectionTopics()}</div>${current.tag&&current.view!=='collection'?`<div class="active-filter">Tag: <b>${esc(current.tag)}</b><button data-action="clear-tag" aria-label="Clear tag filter">${icon('close')}</button></div>`:''}<div class="results-label"><span>${current.query?'Search results':current.view==='archive'?'ARCHIVED':current.view==='favorites'?'FAVORITES':'THE COLLECTION'}</span><span>${items.length} ${items.length===1?'save':'saves'}</span></div><section id="cards" class="cards ${current.layout}-layout" aria-label="Saved items">${items.length?items.map(card).join(''):emptyState()}</section><footer class="page-footer"><span>Collected with intention.</span><span>${icon('link')} Drag a link here to create a note.</span></footer></main></div>`;
+ app.innerHTML=`<aside class="sidebar"><a class="brand" href="#" aria-label="Mimati home"><img data-theme-icon src="${MimatiTheme.icon}" alt=""><span class="wordmark">m<span>i</span>mat<span>i</span></span></a><div class="workspace"><span class="workspace-mark">A</span><div>My collection<small>A little world of your own</small></div>${icon('chevron')}</div><nav class="primary-nav" aria-label="Library"><button data-view="all" class="nav-button ${current.view==='all'?'active':''}">${icon('grid')}<span>All saves</span><em>${active.length}</em></button><button data-view="favorites" class="nav-button ${current.view==='favorites'?'active':''}">${icon('star')}<span>Favorites</span><em>${active.filter(i=>i.favorite).length}</em></button><button data-action="rediscover" class="nav-button">${icon('shuffle')}<span>Rediscover</span></button><button data-view="archive" class="nav-button ${current.view==='archive'?'active':''}">${icon('archive')}<span>Archive</span></button></nav><div class="sidebar-heading">COLLECTIONS<button class="icon-button" data-action="new-collection" aria-label="New collection">${icon('plus')}</button></div><nav class="collection-nav" aria-label="Collections">${library.collections.map(c=>`<div class="collection-row ${current.view==='collection'&&current.collection===c.id?'active':''}"><button data-collection="${esc(c.id)}"><i style="--collection:${c.color}"></i><span>${esc(c.name)}</span><em>${active.filter(i=>i.collectionId===c.id).length}</em></button><button class="collection-more" data-edit-collection="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">${icon('dots')}</button></div>`).join('')}</nav><button class="new-collection" data-action="new-collection">${icon('plus')}New collection</button><div class="sidebar-bottom"><div class="little-note">Save the link.<br><em>Remember why.</em></div>${window.CurioSync?`<button class="sync-button" data-sync="show">${icon('sync')}<span>Sync devices<small data-sync-status></small></span></button>`:''}<button class="device-button" data-action="settings">${icon('settings')}<span>On this device<small>Backups & settings</small></span><i class="status-dot"></i></button></div></aside><div class="main-shell"><header class="topbar"><button class="icon-button mobile-menu" data-action="toggle-menu" aria-label="Toggle navigation">${icon('menu')}</button><div class="breadcrumb">Personal library <span>/</span> <b>${esc(current.view==='collection'?collection?.name:current.view==='favorites'?'Favorites':current.view==='archive'?'Archive':'All saves')}</b></div><div class="search-wrap">${icon('search')}<input id="search" type="search" placeholder="Find something you saved…" aria-label="Search your collection" value="${esc(current.query)}"><kbd>/</kbd></div><button class="primary-button add-save" data-action="add" title="Save a note, or drag a link anywhere onto your library">${icon('plus')}<span>Save something</span></button></header><main><section class="page-heading"><div class="eyebrow">YOUR VERY OWN CORNER OF THE INTERNET</div><div class="heading-row"><h1>${esc(heading)}</h1>${collection?`<button type="button" class="secondary-button share-collection" data-action="share-collection" ${items.length?'':'disabled'}>${icon('share')}<span>${collectionShareLabel(items.length)}</span></button>`:`<span class="saved-total">${active.length}<small>things worth keeping</small></span>`}</div><p>${esc(sub)}</p></section>${sample?`<div class="sample-banner"><span>${icon('sun')}A few examples to make yourself at home.</span><button data-action="start-fresh">Start my collection ${icon('arrow')}</button><button class="icon-button" data-action="dismiss-demo" aria-label="Dismiss examples banner">${icon('close')}</button></div>`:''}<div class="library-toolbar">${CurioTypes.filters()}<div class="view-tools"><select id="sort" aria-label="Sort saved items"><option value="manual" ${current.sort==='manual'?'selected':''}>Manual order</option><option value="updated" ${current.sort==='updated'?'selected':''}>Last edited</option><option value="newest" ${current.sort==='newest'?'selected':''}>Recently saved</option><option value="oldest" ${current.sort==='oldest'?'selected':''}>Oldest first</option><option value="title" ${current.sort==='title'?'selected':''}>Title A–Z</option></select>${CurioViews.controls()}</div></div><div id="collection-topics">${collectionTopics()}</div>${current.tag&&current.view!=='collection'?`<div class="active-filter">Tag: <b>${esc(current.tag)}</b><button data-action="clear-tag" aria-label="Clear tag filter">${icon('close')}</button></div>`:''}<div class="results-label">${resultsLabel(items.length)}</div><section id="cards" class="cards ${current.layout}-layout" aria-label="Saved items">${items.length?items.map(card).join(''):emptyState()}</section><footer class="page-footer"><span>Collected with intention.</span><span>${icon('link')} Drag a link here to create a note.</span></footer></main></div>`;
  app.querySelector('#search').addEventListener('input',e=>{current.query=e.target.value;updateResults();});
- app.querySelector('#sort').addEventListener('change',e=>{current.sort=e.target.value;updateResults();});
+ app.querySelector('#sort').addEventListener('change',e=>{current.sort=e.target.value;MimatiOrder.remember(current.sort);updateResults();});
  attachImageErrors(app);
  window.CurioUpdates?.summary();
  window.CurioSync?.summary();
 }
 const card=CurioViews.card;
+MimatiOrder.bind(app);
 function emptyState(){const filtered=current.query||current.type!=='all'||current.tag;return `<div class="empty-state"><div class="empty-art">${icon(filtered?'search':'link')}</div><h2>${filtered?'Nothing here just yet.':'Your next good find belongs here.'}</h2><p>${filtered?'Try a different search or clear your filters.':'Save a link, add why it matters, and make this space yours.'}</p><button class="primary-button" data-action="${filtered?'clear-filters':'add'}">${icon(filtered?'restore':'plus')}${filtered?'Clear filters':'Save your first link'}</button></div>`;}
 function updateResults(){const items=currentItems();
  const share = app.querySelector('.share-collection');
@@ -79,14 +88,15 @@ function updateResults(){const items=currentItems();
    share.querySelector('span').textContent = collectionShareLabel(items.length);
    document.getElementById('collection-topics').innerHTML = collectionTopics();
  }
- document.querySelector('#cards').innerHTML=items.length?items.map(card).join(''):emptyState();document.querySelector('.results-label').innerHTML=`<span>${current.query?'SEARCH RESULTS':'THE COLLECTION'}</span><span>${items.length} ${items.length===1?'save':'saves'}</span>`;attachImageErrors(app);}
+ document.querySelector('#cards').innerHTML=items.length?items.map(card).join(''):emptyState();document.querySelector('.results-label').innerHTML=`${resultsLabel(items.length)}`;attachImageErrors(app);}
 function attachImageErrors(container){container.querySelectorAll('img').forEach(img=>{img.addEventListener('error',()=>{if(img.dataset.failed)return;img.dataset.failed='true';img.src='assets/design.svg';});});}
 function openEditor(item=null,prefill={}){
  draft=item?structuredClone(item):{id:M.uid(),url:'',title:'',description:'',why:'',notes:'',type:'article',collectionId:current.view==='collection'?current.collection:'',tags:[],cover:'',images:[],favorite:false,archived:false,demo:false,createdAt:Date.now(),updatedAt:Date.now(),...prefill};
  const isNew=!item;editorDirty=false;formBusy=false;
  if(isNew&&current.type!=='all')draft.type=current.type;
  draft.type=M.typeOrDefault(draft.type,M.typeList(library));
- editor.innerHTML=`<form id="save-form"><header class="dialog-top"><span class="dialog-eyebrow">${icon(isNew?'plus':'link')}${isNew?'A NEW FIND':'YOUR SAVED FIND'}</span><button type="button" class="icon-button" data-editor="close" aria-label="Close">${icon('close')}</button></header><div class="editor-columns"><div class="editor-main"><h2>${isNew?'Keep something good.':'The story behind the save.'}</h2><p class="dialog-subtitle">A link is the beginning. Your thoughts make it yours.</p><label>Link<div class="url-field">${icon('link')}<input id="item-url" name="url" type="text" inputmode="url" placeholder="Paste or drop a link here…" required value="${esc(draft.url)}"><button type="button" class="text-button" id="fetch-preview">Get details</button></div></label><p class="field-help" id="metadata-status">${desktop?'Fetch a title and cover, or add your own.':'You can customize the title and cover below.'}</p><label>Title<input name="title" aria-label="Title" id="item-title" placeholder="Give this find a name" required maxlength="500" value="${esc(draft.title)}"></label><label class="why-field"><span>${icon('sun')}Why I saved this</span><textarea name="why" aria-label="Why I saved this" rows="3" maxlength="10000" placeholder="What caught your eye? What do you want to do with it?">${esc(draft.why)}</textarea></label><label>My notes<textarea name="notes" aria-label="My notes" rows="5" maxlength="100000" placeholder="Add your thoughts or drop another link here…">${esc(draft.notes)}</textarea></label><div class="clippings-label"><label>Image clippings <span id="clip-count">${draft.images.length}</span></label><label class="text-button file-label">${icon('plus')}Add images<input id="clip-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label></div><div id="clippings"></div><div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Add image clippings">${icon('image')}<span>Drop an image, click to browse, or paste a screenshot<small>PNG, JPG, WebP or GIF · Up to 8 MB each</small></span></div></div><aside class="editor-side"><div class="cover-preview" id="cover-preview"><img src="${esc(draft.cover||'assets/design.svg')}" alt="Cover preview"></div><label class="secondary-button file-label">${icon('image')}Change cover<input id="cover-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label><div class="type-field"><label for="item-type">Type</label><button class="text-button" type="button" data-action="manage-types">Manage types</button></div><select name="type" aria-label="Type" id="item-type">${CurioTypes.options(draft.type)}</select><label>Collection<select name="collectionId" aria-label="Collection">${'<option value="">Unsorted</option>'}${library.collections.map(c=>`<option value="${esc(c.id)}" ${draft.collectionId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Tags<input name="tags" placeholder="e.g. To try, Inspiration" value="${esc(draft.tags.join(', '))}"><span class="field-help">Separate tags with commas.</span></label><label class="check-label"><input type="checkbox" name="favorite" ${draft.favorite?'checked':''}>${icon('star')}Keep in favorites</label>${!isNew?`<a class="open-original" href="${esc(draft.url)}" target="_blank" rel="noopener noreferrer">Open original ${icon('arrow')}</a><div class="saved-date">Saved ${new Date(draft.createdAt).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</div><button type="button" class="text-button archive-item" data-editor="archive">${icon(draft.archived?'restore':'archive')}${draft.archived?'Restore to collection':'Move to archive'}</button>`:''}<div class="ownership-note">Yours to keep.<br><span>Notes and clippings are included in your Mimati backup.</span></div></aside></div><footer class="dialog-footer">${!isNew?`<button type="button" class="icon-button delete-item" data-editor="delete" aria-label="Delete saved item">${icon('trash')}</button>`:'<span></span>'}<span class="save-status" id="save-status"></span><button type="button" class="secondary-button" data-editor="close">Cancel</button><button class="primary-button" type="submit" id="submit-save">${icon('check')}${isNew?'Save to my collection':'Save changes'}</button></footer></form>`;
+ editor.innerHTML=`<form id="save-form"><header class="dialog-top"><span class="dialog-eyebrow">${icon(isNew?'plus':'link')}${isNew?'A NEW FIND':'YOUR SAVED FIND'}</span><button type="button" class="icon-button" data-editor="close" aria-label="Close">${icon('close')}</button></header><div class="editor-columns"><div class="editor-main"><h2>${isNew?'Keep something good.':'The story behind the save.'}</h2><p class="dialog-subtitle">A link is the beginning. Your thoughts make it yours.</p><label>Link<div class="url-field">${icon('link')}<input id="item-url" name="url" type="text" inputmode="url" placeholder="Paste or drop a link here…" required value="${esc(draft.url)}"><button type="button" class="text-button" id="fetch-preview">Get details</button></div></label><p class="field-help" id="metadata-status">${desktop?'Fetch a title and cover, or add your own.':'You can customize the title and cover below.'}</p><label>Title<input name="title" aria-label="Title" id="item-title" placeholder="Give this find a name" required maxlength="500" value="${esc(draft.title)}"></label><label class="why-field"><span>${icon('sun')}Notes</span><textarea name="notes" aria-label="Notes" rows="7" maxlength="${M.NOTE_LIMIT}" placeholder="Why did you save this? Add thoughts, timestamps or another link…"></textarea></label><div class="clippings-label"><label>Image clippings <span id="clip-count">${draft.images.length}</span></label><label class="text-button file-label">${icon('plus')}Add images<input id="clip-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden></label></div><div id="clippings"></div><div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Add image clippings">${icon('image')}<span>Drop an image, click to browse, or paste a screenshot<small>PNG, JPG, WebP or GIF · Up to 8 MB each</small></span></div></div><aside class="editor-side"><div class="cover-preview" id="cover-preview"><img src="${esc(draft.cover||'assets/design.svg')}" alt="Cover preview"></div><label class="secondary-button file-label">${icon('image')}Change cover<input id="cover-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label><div class="type-field"><label for="item-type">Type</label><button class="text-button" type="button" data-action="manage-types">Manage types</button></div><select name="type" aria-label="Type" id="item-type">${CurioTypes.options(draft.type)}</select><label>Collection<select name="collectionId" aria-label="Collection">${'<option value="">Unsorted</option>'}${library.collections.map(c=>`<option value="${esc(c.id)}" ${draft.collectionId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>Tags<input name="tags" placeholder="e.g. To try, Inspiration" value="${esc(draft.tags.join(', '))}"><span class="field-help">Separate tags with commas.</span></label><label class="check-label"><input type="checkbox" name="favorite" ${draft.favorite?'checked':''}>${icon('star')}Keep in favorites</label>${!isNew?`<a class="open-original" href="${esc(draft.url)}" target="_blank" rel="noopener noreferrer">Open original ${icon('arrow')}</a><div class="saved-date">${CurioViews.dates(draft, true)}</div><button type="button" class="text-button archive-item" data-editor="archive">${icon(draft.archived?'restore':'archive')}${draft.archived?'Restore to collection':'Move to archive'}</button>`:''}<div class="ownership-note">Yours to keep.<br><span>Notes and clippings are included in your Mimati backup.</span></div></aside></div><footer class="dialog-footer">${!isNew?`<button type="button" class="icon-button delete-item" data-editor="delete" aria-label="Delete saved item">${icon('trash')}</button>`:'<span></span>'}<span class="save-status" id="save-status"></span><button type="button" class="secondary-button" data-editor="close">Cancel</button><button class="primary-button" type="submit" id="submit-save">${icon('check')}${isNew?'Save to my collection':'Save changes'}</button></footer></form>`;
+ editor.querySelector('textarea[name="notes"]').value=M.noteText(draft);
  renderClippings();attachImageErrors(editor);if(!editor.open)editor.showModal();
  const typeField=editor.querySelector('#item-type');
  if(!isNew||current.type!=='all')typeField.dataset.explicit='true';
@@ -106,11 +116,81 @@ async function updateFromUrl(fetch=false){
 async function fileAsImage(file){if(!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type))throw Error('Please choose a PNG, JPG, WebP or GIF image.');if(file.size>8*1024*1024)throw Error('Please choose an image smaller than 8 MB.');return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('That image could not be read.'));reader.readAsDataURL(file);});}
 async function addImages(files){const id=draft.id;for(const file of files){if(draft.images.length>=30){toast('Each save can hold up to 30 image clippings.',true);break;}try{const data=await fileAsImage(file);if(!editor.open||draft.id!==id)return;draft.images.push({id:M.uid(),name:file.name||'Pasted image',data});editorDirty=true;}catch(e){toast(e.message,true);}}renderClippings();}
 function renderClippings(){const target=editor.querySelector('#clippings');if(!target)return;target.innerHTML=draft.images.map(i=>`<figure><a href="${esc(i.data)}" download="${esc(i.name)}" title="Download clipping"><img src="${esc(i.data)}" alt="${esc(i.name)}"></a><figcaption>${esc(i.name)}</figcaption><button type="button" class="icon-button" data-remove-image="${esc(i.id)}" aria-label="Remove ${esc(i.name)}">${icon('close')}</button></figure>`).join('');editor.querySelector('#clip-count').textContent=draft.images.length||'';}
-async function saveDraft(e,options={}){e.preventDefault();if(formBusy)return;const f=new FormData(e.target),url=M.safeUrl(f.get('url'));if(!url){toast('Please enter a valid http or https link.',true);editor.querySelector('#item-url').focus();return;}const duplicate=library.items.find(i=>i.id!==draft.id&&i.url===url);if(duplicate && draft.url!==url){toast('This link is already in your collection. Search for it to edit the existing save.',true);return;}const nextItem={...draft,archived:options.archived??draft.archived,url,title:String(f.get('title')).trim()||M.defaultTitle(url),why:String(f.get('why')).trim(),notes:String(f.get('notes')),type:f.get('type'),collectionId:f.get('collectionId'),tags:M.tags(f.get('tags')),favorite:f.has('favorite'),demo:false,updatedAt:Date.now()};const next=structuredClone(library);const ix=next.items.findIndex(i=>i.id===draft.id);if(ix<0)next.items.unshift(nextItem);else next.items[ix]=nextItem;formBusy=true;editor.querySelector('#submit-save').disabled=true;editor.querySelector('#save-status').textContent='Saving…';if(await commit(next,ix<0?'A good find, safely kept.':'Your changes are saved.')){editorDirty=false;editor.close();}formBusy=false;editor.querySelector('#submit-save').disabled=false;editor.querySelector('#save-status').textContent='';}
+async function saveDraft(e, options = {}) {
+ e.preventDefault();
+ if (formBusy) return;
+ const f = new FormData(e.target), url = M.safeUrl(f.get('url'));
+ if (!url) {
+   toast('Please enter a valid http or https link.', true);
+   editor.querySelector('#item-url').focus();
+   return;
+ }
+ if (draft.url !== url && library.items.some(item => item.id !== draft.id && item.url === url)) {
+   toast('This link is already in your collection. Search for it to edit the existing save.', true);
+   return;
+ }
+ const next = structuredClone(library);
+ const ix = next.items.findIndex(item => item.id === draft.id);
+ const original = next.items[ix];
+ const text = String(f.get('notes'));
+ if (text.length > M.NOTE_LIMIT) return toast('This note is too long to save.', true);
+ const nextItem = {
+   ...draft, archived:options.archived ?? draft.archived, url,
+   title:String(f.get('title')).trim() || M.defaultTitle(url),
+   type:f.get('type'), collectionId:f.get('collectionId'), tags:M.tags(f.get('tags')),
+   favorite:f.has('favorite'), demo:false
+ };
+ // A textarea normalizes line endings. Preserve both original fields byte for
+ // byte on an unrelated edit, including notes synced from older clients.
+ if (!original || text !== M.noteText(original).replace(/\r\n?/g, '\n')) {
+   nextItem.why = '';
+   nextItem.notes = text;
+ }
+ const changed = !original || ['url','title','type','collectionId','description','why','notes','cover']
+   .some(key => nextItem[key] !== original[key]) ||
+   JSON.stringify(nextItem.tags) !== JSON.stringify(original.tags) ||
+   nextItem.images.length !== original.images.length ||
+   nextItem.images.some((image,i) => image.id !== original.images[i].id || image.data !== original.images[i].data);
+ if (changed) nextItem.updatedAt = Date.now();
+ if (ix < 0) {
+   nextItem.createdAt = nextItem.updatedAt;
+   next.items.unshift(nextItem);
+ } else next.items[ix] = nextItem;
+ formBusy = true;
+ editor.querySelector('#submit-save').disabled = true;
+ editor.querySelector('#save-status').textContent = 'Saving…';
+ if (await commit(next,ix<0?'A good find, safely kept.':'Your changes are saved.')) {
+   editorDirty = false;
+   editor.close();
+ }
+ formBusy = false;
+ editor.querySelector('#submit-save').disabled = false;
+ editor.querySelector('#save-status').textContent = '';
+}
+function requestDelete(id, fromEditor = false) {
+ const item = library.items.find(row => row.id === id);
+ if (!item || formBusy || libraryBusy || small.open) return;
+ confirmDialog('Delete this save?', `“${item.title}” and its notes and image clippings will be permanently deleted.`, 'Delete save', async () => {
+   const next = structuredClone(library);
+   next.items = next.items.filter(row => row.id !== id);
+   if (await commit(next, 'Saved item deleted.') && fromEditor) {
+     editorDirty = false;
+     editor.close();
+   }
+ });
+ small.querySelector('#confirm-action').classList.add('confirm-delete');
+}
 function closeEditor(){if(formBusy)return;if(editorDirty){confirmDialog('Keep your changes?','You have unsaved changes to this find.','Discard changes',()=>{editorDirty=false;editor.close();},'Keep editing');}else editor.close();}
 function confirmDialog(title,text,label,action,cancel='Cancel'){small.innerHTML=`<div class="small-dialog-content"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="dialog-actions"><button class="secondary-button" data-small="close">${esc(cancel)}</button><button class="primary-button" id="confirm-action">${esc(label)}</button></div></div>`;small.showModal();small.querySelector('#confirm-action').addEventListener('click',()=>{small.close();action();});}
 function editCollection(id){const c=library.collections.find(c=>c.id===id);small.innerHTML=`<form class="small-dialog-content" id="collection-form"><div class="small-title"><h2>${c?'Edit collection':'A new little world.'}</h2><button type="button" class="icon-button" data-small="close" aria-label="Close">${icon('close')}</button></div><p>Bring related finds together.</p><label>Collection name<input name="name" required maxlength="80" placeholder="e.g. My next film" value="${esc(c?.name||'')}"></label><label>Color<input class="color-input" type="color" name="color" value="${c?.color||'#d17a54'}"></label><div class="dialog-actions">${c?`<button type="button" class="text-button danger" id="delete-collection">Delete collection</button>`:'<span></span>'}<button class="primary-button" type="submit">${c?'Save changes':'Create collection'}</button></div></form>`;small.showModal();small.querySelector('input').focus();small.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target),name=String(f.get('name')).trim();if(!name)return;if(library.collections.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase())){toast('A collection with that name already exists.',true);return;}const next=structuredClone(library);if(c){Object.assign(next.collections.find(x=>x.id===id),{name,color:f.get('color')});}else next.collections.push({id:M.uid(),name,color:f.get('color')});if(await commit(next,c?'Collection updated.':'Collection created.'))small.close();});small.querySelector('#delete-collection')?.addEventListener('click',()=>{small.close();confirmDialog('Delete this collection?','Your saved items will be kept in All saves as unsorted items.','Delete collection',async()=>{const next=structuredClone(library);next.collections=next.collections.filter(x=>x.id!==id);next.items.forEach(x=>{if(x.collectionId===id)x.collectionId='';});current.view='all';current.collection='';await commit(next,'Collection removed. Your saves are still here.');});});}
 small.addEventListener('change', event => {
+  if (event.target.matches('.appearance-picker input[name="appearance"]')) {
+    const saved = MimatiTheme.setAppearance(event.target.value);
+    small.querySelector('.appearance-picker [role="status"]').textContent = saved
+      ? 'Applies to this device only.'
+      : 'Storage unavailable. This appearance will last until you close the app.';
+    return;
+  }
   if (!event.target.matches('.theme-picker input[name="theme"]')) return;
   const saved = MimatiTheme.select(event.target.value);
   small.querySelector('.theme-picker [role="status"]').textContent = saved
@@ -142,7 +222,24 @@ function download(data,name,type='application/json'){const url=URL.createObjectU
 async function exportLibrary(){try{if(desktop){const res=await desktop.exportLibrary(library);if(res?.canceled)return;}else download(JSON.stringify(library,null,2),'Mimati-collection-'+new Date().toISOString().slice(0,10)+'.json');toast('Your complete collection has been exported.');}catch{toast('The export could not be completed. Please try again.',true);}}
 async function importLibrary(data){try{const merged=M.mergeLibraries(library,data);if(await commit(merged.library,`${merged.added} saves imported${merged.skipped?`; ${merged.skipped} existing links kept unchanged`:''}.${merged.remapped?` ${merged.remapped} assigned the default type.`:''}`)){small.close();}}catch(e){toast(e.message||'This file could not be imported.',true);}}
 function parseBookmarks(text){const doc=new DOMParser().parseFromString(text,'text/html');const items=[...doc.querySelectorAll('a[href]:not([data-curio-project])')].filter(a=>M.safeUrl(a.getAttribute('href'))).map(a=>({id:M.uid(),url:M.safeUrl(a.getAttribute('href')),title:a.textContent.trim(),createdAt:Date.now(),updatedAt:Date.now(),type:M.inferType(a.getAttribute('href')),tags:[],images:[]}));if(!items.length)throw Error('No web bookmarks were found in this HTML file.');return{version:1,collections:[],items,settings:{}};}
-async function captureHash(){if(libraryBusy||about.open||document.querySelector('#share-dialog[open]')||!library||!location.hash.startsWith('#capture='))return;if(editor.open&&editorDirty){confirmDialog('Open the captured link?','Opening this link will discard your unsaved edits.','Open captured link',()=>{editorDirty=false;captureHash();},'Keep editing');return;}try{const input=JSON.parse(decodeURIComponent(location.hash.slice(9)));const url=M.safeUrl(input.url);if(!url)throw Error('Invalid URL');history.replaceState(null,'',location.pathname+location.search);openEditor(null,{url,title:String(input.title||M.defaultTitle(url)).slice(0,500),why:String(input.why||'').slice(0,10000),notes:String(input.notes||'').slice(0,100000),type:M.inferType(url)});}catch{toast('This captured link could not be opened.',true);}}
+async function captureHash() {
+ if (libraryBusy || about.open || document.querySelector('#share-dialog[open]') ||
+     !library || !location.hash.startsWith('#capture=')) return;
+ if (editor.open && editorDirty) {
+   confirmDialog('Open the captured link?', 'Opening this link will discard your unsaved edits.',
+     'Open captured link', () => { editorDirty=false; captureHash(); }, 'Keep editing');
+   return;
+ }
+ try {
+   const input = JSON.parse(decodeURIComponent(location.hash.slice(9)));
+   const url = M.safeUrl(input.url);
+   if (!url) throw Error('Invalid URL');
+   const notes = M.noteText({why:String(input.why || '').slice(0,10000), notes:String(input.notes || '')});
+   history.replaceState(null,'',location.pathname+location.search);
+   openEditor(null,{url, title:String(input.title || M.defaultTitle(url)).slice(0,500),
+     notes:notes.slice(0,M.NOTE_LIMIT), type:M.inferType(url)});
+ } catch { toast('This captured link could not be opened.',true); }
+}
 // The browser only exposes drag contents during drop. Read them before
 // yielding, and never let a dropped URL navigate the Electron window.
 const linkHint = document.querySelector('#link-drop-hint');
@@ -159,6 +256,7 @@ function canDropLink() {
 }
 
 document.addEventListener('dragover', event => {
+  if (MimatiOrder.dragging()) return;
   const dt = event.dataTransfer;
   if (!dt) return;
   // A file drag with an image still belongs to the existing clipping control.
@@ -191,6 +289,7 @@ window.addEventListener('blur', clearDropHint);
 window.addEventListener('dragend', clearDropHint);
 
 document.addEventListener('drop', async event => {
+  if (MimatiOrder.dragging()) return;
   clearDropHint();
   const dt = event.dataTransfer;
   if (!dt) return;
@@ -229,14 +328,14 @@ document.addEventListener('drop', async event => {
       const notes = editor.querySelector('[name="notes"]');
       const suffix = (notes.value && !notes.value.endsWith('\n') ? '\n' : '') + link.url;
       if (notes.value.length + suffix.length > notes.maxLength) {
-        editor.querySelector('#save-status').textContent = 'There isn’t room for this link in My notes.';
+        editor.querySelector('#save-status').textContent = 'There isn’t room for this link in Notes.';
         return;
       }
       notes.value += suffix;
       notes.focus();
       notes.setSelectionRange(notes.value.length, notes.value.length);
       editorDirty = true;
-      editor.querySelector('#save-status').textContent = 'Link added to My notes.';
+      editor.querySelector('#save-status').textContent = 'Link added to Notes.';
       return;
     }
     field.value = link.url;
@@ -258,7 +357,8 @@ document.addEventListener('click',async e=>{
  if(b.matches('a.brand')){e.preventDefault();current={...current,view:'all',collection:'',query:'',tag:'',type:'all'};render();return;}
  if(b.dataset.small==='close'){small.close();return;}
  if(b.dataset.action==='about'){showAbout();return;}
- if(b.dataset.editor){if(b.dataset.editor==='close')closeEditor();if(b.dataset.editor==='archive'){await saveDraft({preventDefault(){},target:editor.querySelector('form')},{archived:!draft.archived});}if(b.dataset.editor==='delete')confirmDialog('Let this one go?','This removes the saved link, its notes and image clippings. This cannot be undone.','Delete save',async()=>{const next=structuredClone(library);next.items=next.items.filter(x=>x.id!==draft.id);if(await commit(next,'Saved item deleted.')){editorDirty=false;editor.close();}});return;}
+ if(b.dataset.editor){if(b.dataset.editor==='close')closeEditor();if(b.dataset.editor==='archive'){await saveDraft({preventDefault(){},target:editor.querySelector('form')},{archived:!draft.archived});}if(b.dataset.editor==='delete')requestDelete(draft.id,true);return;}
+ if (b.dataset.deleteItem) { requestDelete(b.dataset.deleteItem); return; }
  if(b.dataset.removeImage){draft.images=draft.images.filter(i=>i.id!==b.dataset.removeImage);editorDirty=true;renderClippings();return;}
  if (b.dataset.shareItem) {
    const item = library.items.find(i => i.id === b.dataset.shareItem);

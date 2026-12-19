@@ -113,7 +113,7 @@ function sharedData(entries,chosen,config){
 function asCurio(data,now=Date.now()){
   const items=data.selected.map((i,n)=>{
     let why=i.original?.why??'',notes=i.original?.notes??i.text;
-    if(why.length>10000||notes.length>100000)throw Error('A note is too long for Mimati. Shorten it before exporting.');
+    if(why.length>10000||notes.length>110002)throw Error('A note is too long for Mimati. Shorten it before exporting.');
     return {id:'note-'+(n+1),url:i.url,title:i.title,why,notes,description:'',type:i.type,collectionId:'selection',tags:[],
     cover:i.cover||'assets/'+i.art+'.svg',images:i.photos.map((pic,j)=>({id:'clip-'+(n+1)+'-'+(j+1),name:'Clipping-'+(j+1)+'.'+pic.split(';')[0].split('/')[1],data:pic})),
     archived:false,favorite:false,demo:false,createdAt:now-n,updatedAt:now-n};

@@ -20,13 +20,11 @@
       <input id="title" name="title" maxlength="300" required autocomplete="off">
       <label for="url">Page URL</label>
       <input id="url" name="url" type="url" maxlength="4096" required spellcheck="false" autocomplete="off">
-      <label for="why">Why are you saving this?</label>
-      <textarea id="why" name="why" rows="2" maxlength="2000" placeholder="An idea to try, a detail to remember…"></textarea>
       <div class="label-row">
         <label for="notes">Notes <span class="optional">optional</span></label>
         <button id="capture-selection" type="button" class="text-button">Add selected text</button>
       </div>
-      <textarea id="notes" name="notes" rows="3" maxlength="6000" placeholder="Your thoughts or a passage from the page"></textarea>
+      <textarea id="notes" name="notes" rows="5" maxlength="6000" placeholder="Why save this? Add an idea, a detail or a passage from the page."></textarea>
       <button id="desktop" type="submit" class="primary">Open in desktop app <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></button>
       <button id="web" hidden type="button" class="secondary">Open in web app</button>
     </form>

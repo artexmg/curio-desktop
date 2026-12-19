@@ -44,23 +44,37 @@ const CurioViews = (() => {
     button.setAttribute('aria-label', extra.hidden ? 'Show ' + count + ' more tags' : 'Show fewer tags');
     button.textContent = extra.hidden ? '+' + count : 'Less';
   }
+  const day = new Intl.DateTimeFormat(undefined, {year:'numeric', month:'short', day:'numeric'});
+  const stamp = new Intl.DateTimeFormat(undefined, {dateStyle:'medium', timeStyle:'short'});
+  function dates(item, detail = false) {
+    function time(value, label) {
+      const date = new Date(value);
+      if (!Number.isFinite(date.getTime())) return '';
+      const full = esc(label + ' ' + stamp.format(date));
+      return `<time datetime="${date.toISOString()}" title="${full}" aria-label="${full}">${detail ? full : esc(day.format(date))}</time>`;
+    }
+    const saved = time(item.createdAt, 'Saved');
+    const edited = time(M.lastChanged(item), 'Last edited') || saved;
+    return detail ? saved + edited : edited;
+  }
   function card(item) {
     const id = esc(item.id), title = esc(item.title), domain = esc(M.domain(item.url));
     const col = library.collections.find(c => c.id === item.collectionId);
     const type = M.typeList(library).find(t => t.id === item.type);
     const label = esc(type?.label || 'Link');
     const favorite = `<button class="favorite-button ${item.favorite?'is-favorite':''}" data-favorite="${id}" title="${item.favorite?'Remove from':'Add to'} favorites" aria-label="${item.favorite?'Remove from':'Add to'} favorites — ${title}" aria-pressed="${item.favorite}">${icon('star')}</button>`;
-    const start = `<article class="save-card" data-item="${id}" title="Open ${domain} in your browser">`;
+    const start = `<article class="save-card" data-item="${id}" title="Open ${domain} in your browser">${current.sort==='manual' ? MimatiOrder.handle(item) : ''}`;
     const link = `<h2><a class="card-link" href="${esc(M.safeUrl(item.url))}" target="_blank" rel="noopener noreferrer" title="${title}" aria-label="Open ${title} in your browser">${title}</a></h2>`;
     const collection = `<span class="card-collection" title="${esc(col?.name || 'Unsorted')}"><i style="background:${col?.color || '#b3baaa'}"></i><span>${esc(col?.name || 'Unsorted')}</span></span>`;
     const actions = `<div class="card-actions">
       <button type="button" class="edit-note" data-share-item="${id}" title="Share card" aria-label="Share card — ${title}">${icon('share')}<span>Share</span></button>
       <button type="button" class="edit-note" data-edit-item="${id}" title="Edit note" aria-label="Edit note — ${title}">${icon('edit')}<span>Edit</span></button>
+      <button type="button" class="edit-note delete-save" data-delete-item="${id}" title="Delete save" aria-label="Delete save — ${title}">${icon('trash')}</button>
     </div>`;
     // Build a real text-only row so large collections don't request remote covers.
     if (current.layout === 'text') {
       return `${start}${favorite}<div class="row-info">${link}
-        <div class="row-source"><span>${domain}</span><span>${label}</span>${item.demo?'<span>Example</span>':''}</div>
+        <div class="row-source"><span>${domain}</span><span>${label}</span>${item.demo?'<span>Example</span>':''}${dates(item)}</div>
         </div>${tags(item,4)}${collection}${actions}</article>`;
     }
     const artwork = {video:'film',repository:'code',recipe:'recipe',report:'research',image:'design',article:'research'};
@@ -74,12 +88,12 @@ const CurioViews = (() => {
         ${item.demo?'<span class="example-label">EXAMPLE</span>':''}
       </div>
       <div class="card-body">
-        <div class="card-source"><span>${domain}${icon('arrow')}</span>${item.images.length?'<span>'+icon('image')+item.images.length+'</span>':''}</div>
+        <div class="card-source"><span>${domain}${icon('arrow')}</span>${item.images.length?'<span>'+icon('image')+item.images.length+'</span>':''}${dates(item)}</div>
         ${link}
-        ${compact?'':'<p class="why-preview">'+esc(item.why||item.description||'Add a little context. What caught your eye?')+'</p>'}
+        ${compact?'':'<p class="why-preview">'+esc(M.noteText(item)||item.description||'Add a little context. What caught your eye?')+'</p>'}
         ${tags(item,compact?2:3)}
         <div class="card-bottom">${collection}${actions}</div>
       </div></article>`;
   }
-  return {read,change,controls,card,expand};
+  return {read,change,controls,card,expand,dates};
 })();

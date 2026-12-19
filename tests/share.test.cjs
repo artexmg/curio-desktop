@@ -279,3 +279,65 @@ test('a large selection keeps all previews beyond the first dialog page', () => 
   assert.equal((html.match(/class="card-visual"/g) || []).length, 35);
   assert.ok(html.split('<article>').at(-1).includes(image));
 });
+
+function shareClient({desktop, navigator, File} = {}) {
+  const context = {CurioModel:M, CurioShareArt:globalThis.CurioShareArt,
+    curioDesktop:desktop, navigator, File, URL};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../dist/share.js'), 'utf8'), context);
+  return context.CurioShare;
+}
+
+test('message shortcuts hand off only selected URLs, even when a page includes private notes', async () => {
+  const events = [];
+  const record = value => events.push(JSON.parse(JSON.stringify(value)));
+  const client = shareClient({desktop:{shareNative:record, composeShare:record},
+    navigator:{clipboard:{writeText:record}}});
+  const second = {...card, url:'https://example.org/second#start'};
+  const config = {title:'Secret', author:'Anonymous', message:'Private', why:true, notes:true, images:true, tags:true};
+  const links = card.url + '\n' + second.url;
+  await client.handoff('links', [card], config);
+  await client.handoff('links', [card,second], config);
+  await client.handoff('mail', [card], config);
+  await client.handoff('whatsapp', [card,second], config);
+  await client.handoff('copy', [card,second], config);
+  assert.deepEqual(events, [
+    {format:'url',content:card.url}, {format:'text',content:links},
+    {service:'mail',text:card.url}, {service:'whatsapp',text:links}, links
+  ]);
+  await assert.rejects(client.handoff('links', []));
+  await assert.rejects(client.handoff('mail', [{url:'file:///private'}]));
+  await assert.rejects(client.handoff('sms-from-untrusted-page', [card]));
+  const tooLong = await client.handoff('mail', [{url:'https://example.org/'+'a'.repeat(1900)}]);
+  assert.match(tooLong, /Copy/);
+  assert.equal(events.length, 5);
+});
+
+test('native attachments exactly match the reviewed export and default to no notes', async () => {
+  const events = [];
+  const {handoff} = shareClient({desktop:{shareNative:value=>events.push(value)}});
+  for (const format of ['html','json']) {
+    await handoff(format, [card]);
+    assert.equal(events.at(-1).format, format);
+    assert.equal(events.at(-1).content, exportShare(format, [card]));
+    assert.doesNotMatch(events.at(-1).content,/private-why|private-notes/);
+    const chosen = {...card, notes:'a'.repeat(M.NOTE_LIMIT-5)+'final',why:''};
+    await handoff(format, [chosen], {notes:true});
+    assert.ok(events.at(-1).content.includes('final'));
+  }
+});
+
+test('browser Web Share checks the exact payload before presenting an OS menu', async () => {
+  const sent = [];
+  const navigator = {canShare:data=>!data.files, share:data=>sent.push(data)};
+  class File {constructor(contents, name) {this.contents=contents;this.name=name;}}
+  const {handoff} = shareClient({navigator, File});
+  await handoff('links', [card]);
+  assert.deepEqual(Object.keys(sent[0]), ['url']);
+  assert.equal(sent[0].url, card.url);
+  assert.match(await handoff('html', [card]), /save the file/);
+  assert.equal(sent.length, 1);
+  navigator.canShare = () => true;
+  await handoff('json', [card]);
+  assert.equal(sent.at(-1).files[0].name,'Mimati-share.json');
+  assert.equal(sent.at(-1).files[0].contents[0],exportShare('json',[card]));
+});

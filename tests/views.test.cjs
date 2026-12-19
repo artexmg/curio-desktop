@@ -71,3 +71,18 @@ test('custom labels are plain text in filters, all card views and the editor',()
   library.settings.types.at(-1).label='Videos';
   assert.equal(types.filters().match(/>Videos</g).length,1);
 });
+
+test('every card offers deletion and a local edit date, with full times in the editor', () => {
+  const {views,library,current}=load();
+  const row={...library.items[0],why:'',notes:'Visible note',createdAt:1400000000000,updatedAt:1730000000000};
+  for (const mode of ['grid','compact','list','text']) {
+    current.layout=mode;
+    const markup=views.card(row);
+    assert.ok(markup.includes('data-delete-item="'+row.id+'"'));
+    assert.ok(markup.includes('datetime="'+new Date(row.updatedAt).toISOString()+'"'));
+    assert.match(markup,/aria-label="Last edited /);
+    if (mode==='grid'||mode==='list') assert.match(markup,/Visible note/);
+  }
+  assert.equal(views.dates(row,true).match(/<time /g).length,2);
+  assert.ok(views.dates({...row,updatedAt:1e25}).includes(new Date(row.createdAt).toISOString()));
+});

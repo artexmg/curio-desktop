@@ -131,13 +131,86 @@ async function exerciseLibrary(visuals, repo) {
   check(!el('#cards img') && count('#cards a.card-link') === originalCount, 'Text view should keep links without covers');
   check(el('#cards [data-tag]') && el('#cards [data-edit-item]') && el('#cards [data-share-item]'),
     'Text view lost tags or card actions');
+  const sort = value => {
+    el('#sort').value = value;
+    el('#sort').dispatchEvent(new Event('change', {bubbles:true}));
+  };
+  const ids = () => Array.from(document.querySelectorAll('#cards [data-item]'), card => card.dataset.item);
+  const before = ids();
+  const firstDate = el('#cards time').dateTime;
+  sort('manual');
+  const dt = new DataTransfer();
+  const drag = (target, name) => target.dispatchEvent(new DragEvent(name, {dataTransfer:dt, bubbles:true, cancelable:true}));
+  drag(el('#cards [data-move-item]'), 'dragstart');
+  const destination = el('#cards .save-card:nth-child(3)');
+  check(!drag(destination, 'dragover') && destination.dataset.insert === 'after', 'Missing manual drop target');
+  check(el('#link-drop-hint').hidden, 'Internal move was mistaken for a URL');
+  check(!drag(destination, 'drop') && !editor.open && ids()[2] === before[0], 'Drop did not move the card');
   el('[data-layout="grid"]').click();
   check(coverHeight() === largeHeight, 'Grid view did not restore covers');
+  check(ids()[2] === before[0], 'Changing layouts lost the custom order');
+  el('#cards .save-card:nth-child(3) [data-move-item]').dispatchEvent(
+    new KeyboardEvent('keydown', {key:'ArrowUp', bubbles:true, cancelable:true}));
+  check(ids()[1] === before[0] && document.activeElement.dataset.moveItem === before[0], 'Keyboard move or focus failed');
+  document.activeElement.click();
+  fill(el('.move-dialog input'), '1');
+  el('.move-dialog [type="submit"]').click();
+  check(ids().join() === before.join() && el('#cards time').dateTime === firstDate, 'Moving changed the edit date or lost a card');
+  sort('newest');
+
+  const stored = async id => (await window.curioDesktop.loadLibrary()).items.find(item => item.id === id);
+  const legacy = await stored('guitar');
+  const combined = legacy.why + '\n\n' + legacy.notes;
+  const guitar = () => el('#cards [data-item="guitar"]');
+  guitar().querySelector('[data-edit-item]').click();
+  check(legacy.why && legacy.notes && count('#editor textarea') === 1 && !el('#editor [name=why]') &&
+    notes().value === combined, 'Both parts of a legacy note must appear in one field');
+  check(count('#editor .saved-date time') === 2 && el('#editor .saved-date time:last-child').dateTime ===
+    new Date(legacy.updatedAt).toISOString(), 'Original edit date missing from editor');
+  fill(notes(), combined + '\nPractice this evening.');
+  el('#submit-save').click();
+  await until(() => !editor.open, 'Could not save a combined note');
+  const edited = await stored('guitar');
+  check(!edited.why && edited.notes === combined + '\nPractice this evening.', 'Editing lost or duplicated prior text');
+  check(edited.createdAt === legacy.createdAt && edited.updatedAt > legacy.updatedAt &&
+    guitar().querySelector('time').dateTime === new Date(edited.updatedAt).toISOString(), 'Edit date did not update');
+  sort('updated');
+  check(ids()[0] === 'guitar', 'Last edited sort ignored the change');
+  sort('newest');
+
+  const disposable = 'https://example.org/mimati-delete-test';
+  await drop(el('#cards'), {'text/uri-list':disposable});
+  fill(el('#item-title'), 'Disposable test save');
+  el('#submit-save').click();
+  await until(() => !editor.open, 'Could not create the disposable save');
+  const temporaryCard = () => el('a.card-link[href="' + disposable + '"]')?.closest('[data-item]');
+  const disposableId = temporaryCard().dataset.item;
+  temporaryCard().querySelector('[data-delete-item]').click();
+  check(!editor.open && el('#small-dialog[open] p').textContent.includes('Disposable test save'),
+    'Direct deletion should confirm the chosen save without opening the editor');
+  el('#small-dialog [data-small=close]').click();
+  check(temporaryCard() && await stored(disposableId), 'Cancel removed the save');
+  temporaryCard().querySelector('[data-delete-item]').click();
+  el('#confirm-action').click();
+  await until(() => !temporaryCard(), 'Confirmed deletion did not update the library');
+  check(!editor.open && !await stored(disposableId) && count('#cards [data-item]') === originalCount,
+    'Direct delete changed the wrong save or left the deleted note on disk');
+
   el('.device-button').click();
   const theme = () => document.documentElement.dataset.theme;
+  const appearance = () => document.documentElement.dataset.appearance;
   check(theme() === 'colibri', 'New profiles should open in Colibrí');
+  const light = getComputedStyle(document.body).backgroundColor;
+  el('.appearance-picker [value=dark]').click();
+  check(appearance() === 'dark' && localStorage.getItem('mimati.appearance') === 'dark' &&
+    getComputedStyle(document.body).backgroundColor !== light, 'Dark mode did not apply and persist');
   el('.theme-picker [value=amate]').click();
   check(theme() === 'amate' && localStorage.getItem('mimati.theme') === 'amate', 'Amate did not persist');
+  check(appearance() === 'dark', 'Changing the palette reset dark mode');
+  el('.appearance-picker [value=system]').click();
+  check(appearance() === (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), 'System appearance ignored the OS');
+  el('.appearance-picker [value=light]').click();
+  check(appearance() === 'light' && theme() === 'amate', 'Light mode did not keep Amate');
   check(el('.brand img').src.endsWith('/icon-amate.svg'), 'Amate sidebar icon missing');
   check(el('#about-dialog img').src === el('.brand img').src, 'About and sidebar disagree');
   el('.theme-picker [value=colibri]').click();
@@ -226,6 +299,25 @@ async function exerciseLibrary(visuals, repo) {
   check(el('#share-author').value === 'Studio Finch' && !el('#share-message').value,
     'Only the last exported name should carry over');
   fill(el('#share-message'), 'A private greeting.');
+  check(!el('#share-dialog input[name=why]'), 'Share should have a single Notes control');
+  const includeNotes = el('#share-dialog input[name=notes]');
+  includeNotes.click();
+  check(el('#share-preview').textContent.includes('My original notes'), 'Opted-in notes missing');
+  el('#share-send').click();
+  check(el('#send-dialog[open] [data-send=copy]'), 'Link sharing choices missing');
+  if (['darwin','win32'].includes(window.curioDesktop.platform)) {
+    check(el('#send-dialog [data-send=links]') && el('#send-dialog [data-send=html]') &&
+      el('#send-dialog [data-send=json]'), 'Native share options missing');
+  }
+  // shell.openExternal is intercepted above. Never call a real messaging app.
+  for (const target of ['whatsapp','mail']) {
+    el('#send-dialog [data-send=' + target + ']').click();
+    await until(() => !el('#send-dialog').inert, 'Message draft did not return');
+    check(el('#send-feedback').textContent.includes('recipient'), 'Message draft failed');
+  }
+  el('#send-dialog [data-dismiss]').click();
+  await until(() => !el('#send-dialog'), 'Share choices did not dismiss');
+  includeNotes.click();
   await saveShare('json');
 
   const showSync = () => el('.sidebar [data-sync="show"]').click();
@@ -282,7 +374,8 @@ app.once('browser-window-created', (_event, win) => {
     try {
       const {url, previews} = await win.webContents.executeJavaScript(
         '(' + exerciseLibrary.toString() + ')(' + readVisuals.toString() + ',' + JSON.stringify(projectUrl) + ')', true);
-      assert.deepEqual(opened, [projectUrl, url, url]);
+      assert.deepEqual(opened, [projectUrl, 'whatsapp://send?text=' + encodeURIComponent(url),
+        'mailto:?body=' + encodeURIComponent(url), url, url]);
       const item = Menu.getApplicationMenu().getMenuItemById('about-curio');
       assert.equal(item.label, 'About Mimati');
       item.click();
@@ -320,6 +413,7 @@ app.once('browser-window-created', (_event, win) => {
       assert.ok(synced.items.find(item => item.url === url)?.favorite, 'Sync missed a new favorite');
       fs.rmSync(cloud, {recursive: true, force: true});
       console.log('Electron passed collection filtering, private HTML/JSON sharing, folder sync and disconnect.');
+      console.log('Electron passed manual ordering, merged notes, edit dates, direct deletion and appearance changes.');
       console.log('Electron passed URL drops, save, edit, favorites and two external browser handoffs.');
       clearTimeout(timer);
       app.exit(0);

@@ -112,6 +112,20 @@ async function photograph(web) {
   await resize(1480, height);
   await capture('library');
   await click('.device-button');
+  await click('.appearance-picker [value="dark"]');
+  await click('#small-dialog [data-small="close"]');
+  const sort = value => run(`(() => {
+    const control = document.querySelector('#sort');
+    control.value = '${value}';
+    control.dispatchEvent(new Event('change', {bubbles:true}));
+  })()`);
+  await sort('manual');
+  await capture('dark');
+  await sort('newest');
+  await click('.device-button');
+  await click('.appearance-picker [value="light"]');
+  await click('#small-dialog [data-small="close"]');
+  await click('.device-button');
   await click('[data-action="about"]');
   await capture('about', '#about-dialog[open]');
   await click('#about-dialog button');
@@ -161,7 +175,6 @@ async function photograph(web) {
       input.dispatchEvent(new Event('input', {bubbles:true}));
     }
   })()`);
-  await click('#share-dialog input[name=why]');
   await click('#share-dialog input[name=notes]');
   await click('#share-dialog input[name=tags]');
   assert.equal(await run('document.querySelectorAll("#share-preview article").length'), 2);

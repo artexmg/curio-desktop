@@ -3,6 +3,15 @@
 const TYPES=['article','video','recipe','repository','report','image','other'];
 const DEFAULT_TYPES=TYPES.map((id,i)=>({id,label:['Article','Video','Recipe','Repository','Report','Image','Link'][i]}));
 const TYPE_LIMIT=8;
+// Curio stored a 10k reason and a 100k note separately. Reading either
+// format must leave backups and sync records intact until the note is edited.
+const NOTE_LIMIT=10000+2+100000;
+function noteText(item){return [item.why,item.notes].filter(Boolean).join('\n\n');}
+function timestamp(value, fallback) {
+ const n = typeof value === 'string' ? Date.parse(value) : value;
+ return Number.isFinite(n) && Math.abs(n) <= 8640000000000000 ? n : fallback;
+}
+function lastChanged(item){return timestamp(item.updatedAt,item.createdAt);}
 function isTypeId(id){
  return typeof id==='string' && (TYPES.includes(id) || /^custom-[a-z0-9-]{1,60}$/.test(id));
 }
@@ -56,7 +65,7 @@ function normalizeLibrary(input,{isolated=false}={}){
  const collectionIds=new Set();
  const collections=input.collections.map(c=>{if(!c||typeof c.id!=='string'||!c.id||c.id.length>150||collectionIds.has(c.id)||typeof c.name!=='string'||!c.name.trim())throw Error('The backup contains an invalid collection.');collectionIds.add(c.id);return{id:c.id.slice(0,150),name:c.name.trim().slice(0,80),color:/^#[a-f\d]{6}$/i.test(c.color)?c.color:'#d17751'};});
  const itemIds=new Set();
- const items=input.items.map(i=>{if(!i||typeof i.id!=='string'||!i.id||i.id.length>150||itemIds.has(i.id)||!safeUrl(i.url))throw Error('The backup contains an invalid saved link.');itemIds.add(i.id);return{id:i.id.slice(0,150),url:safeUrl(i.url),title:String(i.title||defaultTitle(i.url)).slice(0,500),description:String(i.description||'').slice(0,10000),why:String(i.why||'').slice(0,10000),notes:String(i.notes||'').slice(0,100000),type:itemType(i),collectionId:collectionIds.has(i.collectionId)?i.collectionId:'',tags:tags(i.tags),cover:validCover(i.cover)?i.cover:'',images:(Array.isArray(i.images)?i.images:[]).filter(x=>x&&validImage(x.data)).slice(0,30).map(x=>({id:String(x.id||uid()),name:String(x.name||'Image clipping').slice(0,200),data:x.data})),favorite:!!i.favorite,archived:!!i.archived,demo:!!i.demo,createdAt:Number.isFinite(i.createdAt)?i.createdAt:Date.now(),updatedAt:Number.isFinite(i.updatedAt)?i.updatedAt:Date.now()};});
+ const items=input.items.map(i=>{if(!i||typeof i.id!=='string'||!i.id||i.id.length>150||itemIds.has(i.id)||!safeUrl(i.url))throw Error('The backup contains an invalid saved link.');itemIds.add(i.id);const createdAt=timestamp(i.createdAt,Date.now());return{id:i.id.slice(0,150),url:safeUrl(i.url),title:String(i.title||defaultTitle(i.url)).slice(0,500),description:String(i.description||'').slice(0,10000),why:String(i.why||'').slice(0,10000),notes:String(i.notes||'').slice(0,NOTE_LIMIT),type:itemType(i),collectionId:collectionIds.has(i.collectionId)?i.collectionId:'',tags:tags(i.tags),cover:validCover(i.cover)?i.cover:'',images:(Array.isArray(i.images)?i.images:[]).filter(x=>x&&validImage(x.data)).slice(0,30).map(x=>({id:String(x.id||uid()),name:String(x.name||'Image clipping').slice(0,200),data:x.data})),favorite:!!i.favorite,archived:!!i.archived,demo:!!i.demo,createdAt,updatedAt:timestamp(i.updatedAt,createdAt)};});
  return {version:1,collections,items,settings};
 }
 function mergeLibraries(current,incoming){
@@ -94,6 +103,8 @@ function filterItems(items,{view='all',collection='',type='all',query='',sort='n
  if(tag)out=out.filter(i=>i.tags.includes(tag));
  const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
  if(terms.length)out=out.filter(i=>{const hay=[i.title,i.url,i.description,i.why,i.notes,...i.tags].join(' ').toLowerCase();return terms.every(t=>hay.includes(t));});
+ if(sort==='manual')return out;
+ if(sort==='updated')return out.sort((a,b)=>lastChanged(b)-lastChanged(a));
  return out.sort(sort==='title'?(a,b)=>a.title.localeCompare(b.title):sort==='oldest'?(a,b)=>a.createdAt-b.createdAt:(a,b)=>b.createdAt-a.createdAt);
 }
 function createDemo(){
@@ -111,5 +122,5 @@ function createDemo(){
 }
 root.CurioModel={
  PROJECT_URL:'https://github.com/artexmg/mimati',
- TYPES,DEFAULT_TYPES,TYPE_LIMIT,normalizeTypes,typeList,typeOrDefault,withTypes,uid,safeUrl,domain,inferType,youtubeId,defaultTitle,tags,validImage,validCover,normalizeLibrary,mergeLibraries,filterItems,createDemo};
+ TYPES,DEFAULT_TYPES,TYPE_LIMIT,NOTE_LIMIT,noteText,lastChanged,normalizeTypes,typeList,typeOrDefault,withTypes,uid,safeUrl,domain,inferType,youtubeId,defaultTitle,tags,validImage,validCover,normalizeLibrary,mergeLibraries,filterItems,createDemo};
 })(globalThis);

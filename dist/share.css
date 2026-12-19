@@ -133,3 +133,19 @@
 @media (max-width: 890px) {
   .share-options fieldset { grid-template-columns: 1fr; }
 }
+#share-send { min-width:104px }
+#send-dialog { width:min(430px,calc(100vw - 30px)); max-height:92dvh; overflow:auto }
+#send-dialog::backdrop { background:#071f2366; backdrop-filter:blur(3px) }
+#send-dialog [data-dismiss] { font-size:24px }
+#send-dialog p { font-size:14px; color:var(--secondary); line-height:1.55; margin:12px 0 16px }
+#send-dialog .share-wide { width:100%; justify-content:center; gap:9px }
+#send-dialog small { display:block; margin:9px 0 14px; color:var(--muted); font-size:12px; line-height:1.45 }
+.send-actions { display:flex; gap:8px; flex-wrap:wrap }
+.send-actions button { flex:1 1 76px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px solid var(--line); color:var(--ink); background:var(--bg); border-radius:10px; font-size:13px; padding:14px 6px }
+.send-actions svg { color:var(--accent) }
+.send-actions button:enabled:hover { background:var(--hover) }
+.send-actions button:disabled { opacity:.55 }
+.send-file { border-top:1px solid var(--line); margin-top:20px; padding-top:18px }
+.send-file h3 { font:21px var(--serif); margin:0 }
+#send-dialog .send-file p { margin-top:6px }
+#send-feedback:not(:empty) { margin-top:15px; color:var(--secondary); font-size:13px; line-height:1.5 }

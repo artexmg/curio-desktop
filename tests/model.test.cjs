@@ -31,6 +31,42 @@ function library(overrides = {}) {
   };
 }
 
+test('one note presents legacy fields in order without modifying the stored record', () => {
+  const original = Object.freeze(item({why: 'Revisit mañana 🌇', notes: 'Line one\nLine two'}));
+  assert.equal(M.noteText(original), 'Revisit mañana 🌇\n\nLine one\nLine two');
+  assert.equal(M.noteText({why: 'Just a reason'}), 'Just a reason');
+  assert.equal(M.noteText({why: '', notes: 'Any notes\n'}), 'Any notes\n');
+  assert.equal(M.noteText({}), '');
+  const restored = M.normalizeLibrary(library({items: [original]})).items[0];
+  assert.deepEqual(plain(restored), original);
+});
+
+test('both legacy fields at their limits still fit after editing and restoring the single note', () => {
+  const legacy = item({why: 'a'.repeat(10000), notes: 'b'.repeat(100000)});
+  const combined = M.noteText(legacy);
+  assert.equal(combined.length, M.NOTE_LIMIT);
+  const changed = {...legacy, why: '', notes: combined.slice(0, -1) + '!'};
+  const restored = M.normalizeLibrary(library({items: [changed]})).items[0];
+  assert.equal(M.noteText(restored), changed.notes);
+  assert.equal(M.filterItems([restored], {query: 'bbb!'}).length, 1);
+});
+
+test('manual order survives filters and other sorts, with missing edit dates falling back to creation', () => {
+  const items = [
+    item({id: 'first', createdAt: 10, updatedAt: 90}),
+    item({id: 'skip', collectionId: '', createdAt: 45, updatedAt: 50}),
+    item({id: 'second', createdAt: 20, updatedAt: 25}),
+    item({id: 'third', createdAt: 40, updatedAt: undefined}),
+    item({id: 'tie', createdAt: 5, updatedAt: 40})
+  ];
+  const ids = sort => M.filterItems(items, {sort, view: 'collection', collection: 'music'}).map(row => row.id);
+  assert.deepEqual(ids('updated'), ['first', 'third', 'tie', 'second']);
+  assert.deepEqual(ids('newest'), ['third', 'second', 'first', 'tie']);
+  assert.deepEqual(ids('manual'), ['first', 'second', 'third', 'tie']);
+  assert.deepEqual(items.map(row => row.id), ['first', 'skip', 'second', 'third', 'tie']);
+  assert.equal(M.normalizeLibrary(library({items})).items[3].updatedAt, 40);
+});
+
 test('search combines why, personal notes, and tags across one save', () => {
   const items = [item(), item({ id: 'other', url: 'https://example.com/other', why: 'Film lighting', notes: 'Blue hour', tags: ['Film'] })];
   assert.deepEqual(plain(M.filterItems(items, { query: 'RIGHT 6:40 practice' }).map(i => i.id)), ['item-1']);
@@ -189,4 +225,13 @@ test('merging distinct custom types keeps the receiving catalog and counts any f
   const match=M.mergeLibraries(original,incoming);
   assert.equal(match.remapped,0);
   assert.equal(match.library.items[1].type,'custom-a');
+});
+
+test('legacy ISO dates keep their original creation and edit times', () => {
+  const createdAt = '2025-06-05T09:20:45-05:00';
+  const updatedAt = '2026-02-07T20:00:00Z';
+  const row = M.normalizeLibrary(library({items:[item({createdAt,updatedAt})]})).items[0];
+  assert.equal(row.createdAt, Date.parse(createdAt));
+  assert.equal(row.updatedAt, Date.parse(updatedAt));
+  assert.equal(M.lastChanged({updatedAt:1e25, createdAt:117}),117);
 });
