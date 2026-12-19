@@ -3,38 +3,20 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {spawn} = require('node:child_process');
-const {httpUrl, validateLibrary} = require('./library.cjs');
+require('../dist/model.js');
 
 function validateShareFile(format, content) {
-  if (!['html', 'json'].includes(format) || typeof content !== 'string' ||
-      !content || Buffer.byteLength(content) > 250 * 1024 * 1024) throw Error('Invalid share file.');
-  if (format === 'json') validateLibrary(JSON.parse(content));
-  if (format === 'html' && !content.startsWith('<!doctype html>')) throw Error('Invalid share page.');
+  if (format !== 'html' || typeof content !== 'string' || !content.startsWith('<!doctype html>') ||
+      Buffer.byteLength(content) > 250 * 1024 * 1024) throw Error('Invalid share page.');
 }
 
-function checkText(text) {
-  if (typeof text !== 'string' || !text.trim() || text.includes('\0') ||
-      Buffer.byteLength(text) > 1024 * 1024) throw Error('Invalid share text.');
-}
-
-// The renderer supplies only the message body. No address, arbitrary URI,
-// protocol options or account identifiers can be passed to the system.
-function composeUrl(service, text) {
-  checkText(text);
-  const encoded = encodeURIComponent(text);
-  if (encoded.length > 1800) throw Error('This message is too long. Copy it instead.');
-  if (service === 'mail') return 'mailto:?body=' + encoded;
-  if (service === 'whatsapp') return 'whatsapp://send?text=' + encoded;
-  throw Error('Unsupported sharing service.');
-}
-
-const unavailable = () => Error('Sharing is unavailable. Copy the links or save a file instead.');
+const unavailable = () => Error('Sharing is unavailable. Save a copy to send instead.');
 
 // Only a fixed, local executable and a known mode enter the command line.
 // Keep URLs, selected notes and temporary paths off it, even on errors.
-function openWindows(helper, mode, payload, launch, session, onClose) {
+function openWindows(helper, payload, launch, session, onClose) {
   return new Promise((resolve, reject) => {
-    const child = launch(helper, ['--' + mode], {shell:false, stdio:['pipe', 'pipe', 'ignore']});
+    const child = launch(helper, ['--file'], {shell:false, stdio:['pipe', 'pipe', 'ignore']});
     const stop = session.close = () => { if (!child.killed) child.kill(); };
     const fail = () => { reject(unavailable()); stop(); };
     let timer = setTimeout(fail, 15000).unref();
@@ -64,8 +46,12 @@ function openWindows(helper, mode, payload, launch, session, onClose) {
 // The picker can dismiss before the receiving app reads an attachment.
 // Keep only generated copies, briefly, inside the private device profile.
 async function removeDraft(directory) {
-  for (const suffix of ['html', 'json']) {
-    await fs.unlink(path.join(directory, 'Mimati-share.' + suffix)).catch(() => {});
+  const files = await fs.readdir(directory, {withFileTypes:true}).catch(() => []);
+  for (const file of files) {
+    // Older releases could also leave a JSON attachment after an abrupt quit.
+    if (file.isFile() && (file.name.endsWith('.html') || file.name === 'Mimati-share.json')) {
+      await fs.unlink(path.join(directory, file.name)).catch(() => {});
+    }
   }
   await fs.rmdir(directory).catch(() => {});
 }
@@ -79,7 +65,7 @@ async function clearStale(root) {
   }
 }
 
-function createSharing({directory, platform, ShareMenu, shell, helper, launch = spawn}) {
+function createSharing({directory, platform, ShareMenu, helper, launch = spawn}) {
   const root = path.join(directory, 'share-drafts');
   const ready = clearStale(root).catch(() => {});
   const drafts = new Set();
@@ -91,18 +77,18 @@ function createSharing({directory, platform, ShareMenu, shell, helper, launch = 
     drafts.delete(session);
   }
 
-  async function createDraft(session, format, content) {
+  async function createDraft(session, title, content) {
     await ready;
     await fs.mkdir(root, {mode:0o700, recursive:true});
     if (!(await fs.lstat(root)).isDirectory()) throw unavailable();
     session.folder = await fs.mkdtemp(path.join(root, 'draft-'));
     drafts.add(session);
-    const file = path.join(session.folder, 'Mimati-share.' + format);
+    const file = path.join(session.folder, globalThis.CurioModel.shareFilename(title));
     await fs.writeFile(file, content, {flag:'wx', mode:0o600});
     return file;
   }
 
-  async function native(win, {format, content}) {
+  async function native(win, {format, content, title}) {
     if (closed || active || !['darwin', 'win32'].includes(platform)) throw unavailable();
     const session = active = {};
     const onClose = () => {
@@ -113,21 +99,14 @@ function createSharing({directory, platform, ShareMenu, shell, helper, launch = 
       }
     };
     try {
-      let mode = format, payload = content;
-      if (format === 'url') payload = httpUrl(content).href;
-      else if (format === 'text') checkText(content);
-      else {
-        validateShareFile(format, content);
-        mode = 'file';
-        session.write = createDraft(session, format, content);
-        payload = await session.write;
-      }
+      validateShareFile(format, content);
+      session.write = createDraft(session, title, content);
+      const file = await session.write;
       if (closed || win.isDestroyed()) throw unavailable();
       if (platform === 'win32') {
-        await openWindows(helper, mode, payload, launch, session, onClose);
+        await openWindows(helper, file, launch, session, onClose);
       } else {
-        const key = {url:'urls', text:'texts', file:'filePaths'}[mode];
-        const menu = new ShareMenu({[key]:[payload]});
+        const menu = new ShareMenu({filePaths:[file]});
         session.close = () => menu.closePopup(win);
         menu.popup({window:win, callback:onClose});
       }
@@ -139,17 +118,6 @@ function createSharing({directory, platform, ShareMenu, shell, helper, launch = 
     }
   }
 
-  async function compose(win, {service, text}) {
-    // A recipient-free sms: URL cannot reliably prefill a body. Let the user
-    // choose Messages or another registered text target from the system sheet.
-    if (service === 'sms') return native(win, {format:'text', content:text});
-    if (closed || win.isDestroyed()) throw unavailable();
-    const url = composeUrl(service, text);
-    try { await shell.openExternal(url); }
-    catch { throw unavailable(); }
-    return {opened:true};
-  }
-
   async function dispose() {
     closed = true;
     const session = active;
@@ -157,7 +125,7 @@ function createSharing({directory, platform, ShareMenu, shell, helper, launch = 
     await session?.write?.catch(() => {});
     await Promise.all([...drafts].map(discard));
   }
-  return {native, compose, dispose};
+  return {native, dispose};
 }
 
 module.exports = {createSharing, validateShareFile};

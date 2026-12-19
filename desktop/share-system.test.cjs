@@ -15,7 +15,7 @@ const json = '{"version":1,"collections":[],"items":[]}';
 
 async function fixture(t, options = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'mimati-handoff-'));
-  const menus = [], drafts = [];
+  const menus = [];
   class ShareMenu {
     constructor(item) { this.item = item; }
     popup({window, callback}) {
@@ -24,66 +24,82 @@ async function fixture(t, options = {}) {
       menus.push(this);
     }
   }
-  const shell = {openExternal: async url => drafts.push(url)};
-  const share = createSharing({directory, platform:'darwin', ShareMenu, shell, ...options});
+  const share = createSharing({directory, platform:'darwin', ShareMenu, ...options});
   t.after(async () => {
     await share.dispose();
     await fs.rm(directory, {recursive:true, force:true});
   });
-  return {share, menus, drafts, directory};
+  return {share, menus, directory};
 }
 
-test('Mac picker passes links as URLs and message drafts as text, never renderer-provided paths', async t => {
-  const {share, menus, drafts} = await fixture(t);
-  const url = 'https://example.org/watch?x=y&clip=3#poster';
-  assert.deepEqual(await share.native(win, {format:'url', content:url, filePaths:['secret']}), {opened:true});
-  assert.deepEqual(menus[0].item, {urls:[url]});
-  await assert.rejects(share.native(win, {format:'url', content:url}));
-  menus[0].closePopup();
-  await share.compose(win, {service:'sms', text:url});
-  assert.deepEqual(menus[1].item, {texts:[url]});
-  assert.deepEqual(drafts, []);
-});
-
-test('temporary files contain only chosen bytes and linger for the destination, then disappear on quit', async t => {
+test('Mac receives one named HTML attachment and no accompanying links or text', async t => {
   const {share, menus, directory} = await fixture(t);
-  for (const [format, content] of [['html',page], ['json',json]]) {
-    await share.native(win, {format, content, path:'/etc/passwd'});
-    const menu = menus.at(-1);
-    menu.closePopup();
-    const [file] = menu.item.filePaths;
-    assert.equal(path.dirname(path.dirname(file)), path.join(directory, 'share-drafts'));
-    assert.equal(path.basename(file), 'Mimati-share.' + format);
-    assert.equal(await fs.readFile(file,'utf8'), content);
-    if (process.platform !== 'win32') assert.equal((await fs.stat(file)).mode & 0o077, 0);
-  }
+  const output = {format:'html', content:page, title:'Boleros for a Rainy Sunday', filePaths:['secret']};
+  assert.deepEqual(await share.native(win, output), {opened:true});
+  const [file] = menus[0].item.filePaths;
+  assert.deepEqual(menus[0].item, {filePaths:[file]});
+  assert.equal(path.dirname(path.dirname(file)), path.join(directory, 'share-drafts'));
+  assert.equal(path.basename(file), 'Boleros for a Rainy Sunday.html');
+  assert.equal(await fs.readFile(file,'utf8'), page);
+  if (process.platform !== 'win32') assert.equal((await fs.stat(file)).mode & 0o077, 0);
+  await assert.rejects(share.native(win, output));
+  menus[0].closePopup();
+  // Apps sometimes read the file only after the picker has dismissed.
+  assert.equal(await fs.readFile(file,'utf8'), page);
+  await share.native(win, output);
+  assert.notEqual(menus[1].item.filePaths[0], file);
   await share.dispose();
   assert.deepEqual(await fs.readdir(path.join(directory, 'share-drafts')), []);
 });
 
-test('invalid URLs, file types and oversized text never open a menu', async t => {
-  const {share, menus} = await fixture(t);
-  for (const [format, content] of [
-    ['url','file:///secret'], ['url','https://user:pass@example.org'], ['url','javascript:alert(1)'],
-    ['file','private.txt'], ['../html',page], ['json','{}'], ['html',''], ['text','x\0y'],
-    ['text','é'.repeat(524289)]
-  ]) await assert.rejects(share.native(win, {format, content}));
-  assert.deepEqual(menus, []);
-  assert.throws(() => validateShareFile('json', '{}'));
-  assert.throws(() => validateShareFile('html', '<script>run()</script>'));
+test('collection titles cannot supply paths, hidden names or reserved Windows filenames', async t => {
+  const {share, menus, directory} = await fixture(t);
+  for (const [title, filename] of [
+    ['../..\\Boleros: ¿Sí?*', 'Boleros ¿Sí.html'],
+    ['Colibrí.HTML', 'Colibrí.html'],
+    ['.aux.txt', 'Mimati-share.html'],
+    ['CON', 'Mimati-share.html'],
+    ['.\u202e\u0000..', 'Mimati-share.html'],
+    ['日'.repeat(250), '日'.repeat(80) + '.html'],
+    [null, 'Mimati-share.html']
+  ]) {
+    await share.native(win, {format:'html', content:page, title});
+    const menu = menus.at(-1);
+    const [file] = menu.item.filePaths;
+    assert.equal(path.dirname(path.dirname(file)), path.join(directory, 'share-drafts'));
+    assert.equal(path.basename(file), filename);
+    menu.closePopup();
+  }
 });
 
-test('composers only open recipient-free, encoded drafts and reject oversized text without truncation', async t => {
-  const {share, drafts} = await fixture(t);
-  const text = 'Café\nhttps://example.org/share/?x=1&bcc=person#id';
-  for (const service of ['mail','whatsapp']) {
-    await share.compose(win, {service, text, to:'ignored@example.org'});
+test('a restart cleans named pages and legacy attachments left in the private draft directory', async t => {
+  const {share, directory} = await fixture(t);
+  await share.native(win, {format:'html', content:page, title:'Colibrí'});
+  const drafts = path.join(directory, 'share-drafts');
+  const legacy = path.join(drafts, 'draft-123ABC');
+  await fs.mkdir(legacy);
+  await fs.writeFile(path.join(legacy, 'Mimati-share.json'), json);
+  await fs.writeFile(path.join(drafts, 'personal.html'), 'unrelated');
+  const restarted = createSharing({directory, platform:'darwin', ShareMenu:class {
+    popup({callback}) { callback(); }
+  }});
+  await restarted.native(win, {format:'html', content:page, title:'Later'});
+  await restarted.dispose();
+  assert.deepEqual(await fs.readdir(drafts), ['personal.html']);
+});
+
+test('non-HTML formats and invalid pages never open a menu', async t => {
+  const {share, menus} = await fixture(t);
+  for (const [format, content] of [
+    ['url','https://example.org/'], ['text','Hello'], ['json',json],
+    ['file','private.txt'], ['../html',page], ['html',''], ['html',json],
+    ['html',null], ['html','<script>run()</script>']
+  ]) {
+    await assert.rejects(share.native(win, {format, content}));
+    assert.throws(() => validateShareFile(format, content));
   }
-  for (const service of ['file','mailto','https','__proto__']) {
-    await assert.rejects(share.compose(win, {service, text}));
-  }
-  await assert.rejects(share.compose(win, {service:'mail', text:'%'.repeat(601)}));
-  assert.deepEqual(drafts, ['mailto:?body=', 'whatsapp://send?text='].map(prefix => prefix + encodeURIComponent(text)));
+  assert.deepEqual(menus, []);
+  assert.equal(share.compose, undefined);
 });
 
 function fakeHelper(launches, response) {
@@ -109,16 +125,14 @@ test('Windows helper only gets a mode on the command line and must signal presen
   });
   const helper = path.join(os.tmpdir(), 'MimatiShare.exe');
   const {share} = await fixture(t, {platform:'win32', helper, launch});
-  for (const [format, content] of [['text','Private ñ & "$"'], ['url','https://example.org/'], ['html',page]]) {
-    assert.deepEqual(await share.native(win, {format, content}), {opened:true});
-    const job = launches.at(-1);
-    assert.equal(job.file,helper);
-    assert.equal(job.options.shell,false);
-    assert.deepEqual(job.args, [format === 'html' ? '--file' : '--' + format]);
-    if (format === 'html') assert.equal(await fs.readFile(job.payload, 'utf8'), content);
-    else assert.equal(job.payload, content);
-    children.at(-1).emit('close', 0);
-  }
+  assert.deepEqual(await share.native(win, {format:'html', content:page, title:'Colibrí & Amate'}), {opened:true});
+  const job = launches.at(-1);
+  assert.equal(job.file,helper);
+  assert.equal(job.options.shell,false);
+  assert.deepEqual(job.args, ['--file']);
+  assert.equal(path.basename(job.payload), 'Colibrí & Amate.html');
+  assert.equal(await fs.readFile(job.payload, 'utf8'), page);
+  children.at(-1).emit('close', 0);
 });
 
 test('failed Windows starts clean private copies immediately and never include sensitive details in errors', async t => {
@@ -128,5 +142,5 @@ test('failed Windows starts clean private copies immediately and never include s
   await assert.rejects(share.native(win, {format:'html', content:page}), /Sharing is unavailable/);
   await assert.rejects(fs.stat(launches[0].payload), {code:'ENOENT'});
   const missing = await fixture(t, {platform:'win32', helper:path.join(launches[0].payload, 'unavailable.exe')});
-  await assert.rejects(missing.share.native(win, {format:'text', content:'Sample'}), /Sharing is unavailable/);
+  await assert.rejects(missing.share.native(win, {format:'html', content:page}), /Sharing is unavailable/);
 });

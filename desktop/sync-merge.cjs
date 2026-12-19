@@ -3,7 +3,7 @@ const { createHash } = require('node:crypto');
 const { isDeepStrictEqual: equal } = require('node:util');
 const { validateLibrary, httpUrl, MAX_LIBRARY_BYTES } = require('./library.cjs');
 require('../dist/model.js');
-const { normalizeLibrary, normalizeTypes, typeList, typeOrDefault, createDemo } = globalThis.CurioModel;
+const { normalizeLibrary, normalizeTypes, typeList, typeOrDefault, createDemo, uniqueCollectionName } = globalThis.CurioModel;
 
 const kinds = ['collections', 'items'];
 const starter = normalizeLibrary(createDemo());
@@ -165,40 +165,66 @@ function mergeSnapshots(snapshots) {
 // Collapse equivalent imports only in the view. Keep their underlying IDs so
 // a later offline edit on any originating machine remains recoverable.
 function project(snapshot) {
-  const collections = new Map(), items = new Map(), names = new Map(), aliases = new Map();
+  const collections = new Map(), items = new Map(), groups = new Map(), aliases = new Map();
   const types = snapshot.types?.value || typeList(starter);
   for (const row of snapshot.collections) {
     if (!row.heads.length) continue;
     const value = row.heads[0].value;
-    const name = value.name.toLowerCase();
-    const entry = names.get(name) || { value, sources: new Map() };
-    names.set(name, entry);
+    // Two devices may import the same page under different names, or two
+    // different pages with the same title, before their next sync.
+    const key = value.shared ? 'page:' + value.shared.fingerprint : 'name:' + value.name.toLowerCase();
+    const entry = groups.get(key) || { value, sources: new Map() };
+    groups.set(key, entry);
     aliases.set(row.id, entry.value.id);
     entry.sources.set(row.id, row.heads);
     collections.set(entry.value.id, entry);
   }
+  const reserved = [...collections.values()].map(e => e.value).filter(c => !c.shared);
+  for (const entry of collections.values()) {
+    if (!entry.value.shared) continue;
+    const name = uniqueCollectionName(entry.value.name, reserved);
+    entry.value = { ...entry.value, name };
+    reserved.push(entry.value);
+  }
   const occupied = new Set(snapshot.items.map(row => row.id));
-  const seen = new Map(), urls = new Set();
+  const seen = new Map(), urls = new Set(), occurrences = new Map();
   for (const row of snapshot.items) {
     for (const h of row.heads) {
       const card = { ...h.value, collectionId: aliases.get(h.value.collectionId) || '' };
       card.type = typeOrDefault(card.type, types);
       const { id, createdAt, updatedAt, demo, images, ...content } = card;
-      const key = digest([content, images.map(({ name, data }) => [name, data])]);
+      let key = digest([content, images.map(({ name, data }) => [name, data])]);
+      const received = collections.get(card.collectionId)?.value.shared;
+      if (received) {
+        // Preserve repeated cards inside a page. Only coalesce corresponding
+        // occurrences from other devices' copies of that same page.
+        const source = h.value.collectionId + ':' + key;
+        const last = occurrences.get(source);
+        if (last?.id !== id) occurrences.set(source, { id, n: (last?.n || 0) + 1 });
+        key += ':' + occurrences.get(source).n;
+      }
       let entry = seen.get(key);
       if (!entry) {
-        const copy = items.has(id) || urls.has(card.url);
+        const copy = items.has(id) || (!received && urls.has(card.url));
         if (items.has(id)) {
           card.id = 'conflict-' + digest([id, dot(h)]);
           check(!occupied.has(card.id));
           occupied.add(card.id);
         }
         if (copy) card.title = (prefix + card.title).slice(0, 500);
-        urls.add(card.url);
+        if (!received) urls.add(card.url);
         entry = { value: card, sources: new Map(), copy };
         seen.set(key, entry);
         items.set(card.id, entry);
-      } else if (!demo) entry.value.demo = false;
+      } else {
+        if (!demo) entry.value.demo = false;
+        if (received && h.value.collectionId === card.collectionId) {
+          // Use one import's clock throughout, even when rows from concurrent
+          // imports interleave during the merge.
+          entry.value.createdAt = createdAt;
+          entry.value.updatedAt = updatedAt;
+        }
+      }
       if (!entry.sources.has(id)) entry.sources.set(id, []);
       entry.sources.get(id).push(h);
     }

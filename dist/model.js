@@ -7,6 +7,12 @@ const TYPE_LIMIT=8;
 // format must leave backups and sync records intact until the note is edited.
 const NOTE_LIMIT=10000+2+100000;
 function noteText(item){return [item.why,item.notes].filter(Boolean).join('\n\n');}
+function shareFilename(title){
+ const base=(typeof title==='string'?title:'').slice(0,80).normalize('NFC')
+   .replace(/[<>:"/\\|?*\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/gu,' ')
+   .replace(/\s+/g,' ').trim().replace(/\.html?$/i,'').replace(/^[. ]+|[. ]+$/g,'');
+ return (!base||/^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(\.|$)/i.test(base)?'Mimati-share':base)+'.html';
+}
 function timestamp(value, fallback) {
  const n = typeof value === 'string' ? Date.parse(value) : value;
  return Number.isFinite(n) && Math.abs(n) <= 8640000000000000 ? n : fallback;
@@ -52,6 +58,26 @@ function defaultTitle(url){try{const u=new URL(url);const last=u.pathname.split(
 function tags(raw){return [...new Set((Array.isArray(raw)?raw:String(raw||'').split(',')).map(x=>String(x).trim().replace(/^#/, '').slice(0,50)).filter(Boolean))].slice(0,30);}
 function validImage(v){return typeof v==='string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v);}
 function validCover(v){return validImage(v)||typeof v==='string'&&(/^assets\/[a-z-]+\.svg$/.test(v)||/^https:\/\//.test(v)&&!!safeUrl(v));}
+function normalizeShared(shared){
+ if(!shared || typeof shared!=='object' || Array.isArray(shared) || Object.keys(shared).length!==3 ||
+    typeof shared.fingerprint!=='string' || !/^[a-f0-9]{64}$/.test(shared.fingerprint) ||
+    typeof shared.author!=='string' || shared.author.length>80 ||
+    typeof shared.message!=='string' || shared.message.length>280) {
+   throw Error('The shared collection details are invalid.');
+ }
+ return {fingerprint:shared.fingerprint,author:shared.author,message:shared.message};
+}
+function uniqueCollectionName(title,collections){
+ const key=name=>name.normalize('NFC').toLowerCase();
+ const taken=new Set(collections.map(c=>key(c.name)));
+ const base=title.trim().slice(0,80).trimEnd();
+ let name=base;
+ for(let n=2;taken.has(key(name));n++){
+   const suffix=' ('+n+')';
+   name=base.slice(0,80-suffix.length).replace(/[\ud800-\udbff]$/,'').trimEnd()+suffix;
+ }
+ return name;
+}
 function normalizeLibrary(input,{isolated=false}={}){
  if(!input||input.version!==1||!Array.isArray(input.items)||!Array.isArray(input.collections))throw Error('Choose a Mimati or Curio backup (version 1).');
  if(input.items.length>20000||input.collections.length>500)throw Error('This backup exceeds the supported library size.');
@@ -62,16 +88,66 @@ function normalizeLibrary(input,{isolated=false}={}){
    const id=isTypeId(item.type)?item.type:inferType(item.url);
    return isolated?id:typeOrDefault(id,types);
  }
- const collectionIds=new Set();
- const collections=input.collections.map(c=>{if(!c||typeof c.id!=='string'||!c.id||c.id.length>150||collectionIds.has(c.id)||typeof c.name!=='string'||!c.name.trim())throw Error('The backup contains an invalid collection.');collectionIds.add(c.id);return{id:c.id.slice(0,150),name:c.name.trim().slice(0,80),color:/^#[a-f\d]{6}$/i.test(c.color)?c.color:'#d17751'};});
+ const collectionIds=new Set(), fingerprints=new Set();
+ const collections=input.collections.map(c=>{
+   if(!c||typeof c.id!=='string'||!c.id||c.id.length>150||collectionIds.has(c.id)||typeof c.name!=='string'||!c.name.trim())throw Error('The backup contains an invalid collection.');
+   collectionIds.add(c.id);
+   const collection={id:c.id,name:c.name.trim().slice(0,80),color:/^#[a-f\d]{6}$/i.test(c.color)?c.color:'#d17751'};
+   if(c.shared!==undefined){
+     collection.shared=normalizeShared(c.shared);
+     if(fingerprints.has(collection.shared.fingerprint))throw Error('The backup repeats a shared collection.');
+     fingerprints.add(collection.shared.fingerprint);
+   }
+   return collection;
+ });
  const itemIds=new Set();
  const items=input.items.map(i=>{if(!i||typeof i.id!=='string'||!i.id||i.id.length>150||itemIds.has(i.id)||!safeUrl(i.url))throw Error('The backup contains an invalid saved link.');itemIds.add(i.id);const createdAt=timestamp(i.createdAt,Date.now());return{id:i.id.slice(0,150),url:safeUrl(i.url),title:String(i.title||defaultTitle(i.url)).slice(0,500),description:String(i.description||'').slice(0,10000),why:String(i.why||'').slice(0,10000),notes:String(i.notes||'').slice(0,NOTE_LIMIT),type:itemType(i),collectionId:collectionIds.has(i.collectionId)?i.collectionId:'',tags:tags(i.tags),cover:validCover(i.cover)?i.cover:'',images:(Array.isArray(i.images)?i.images:[]).filter(x=>x&&validImage(x.data)).slice(0,30).map(x=>({id:String(x.id||uid()),name:String(x.name||'Image clipping').slice(0,200),data:x.data})),favorite:!!i.favorite,archived:!!i.archived,demo:!!i.demo,createdAt,updatedAt:timestamp(i.updatedAt,createdAt)};});
  return {version:1,collections,items,settings};
 }
+function checkLibrarySize(items,collections){
+ if(items>20000||collections>500)throw Error('Adding this collection would exceed the library limit of 20,000 saves or 500 collections.');
+}
+// Received cards are independent copies. Matching URLs in the recipient's
+// library must keep their notes, flags and original collection membership.
+function addSharedCollection(current,shared,fingerprint){
+ const details=normalizeShared({fingerprint,author:shared.author,message:shared.message});
+ const existing=current.collections.find(c=>c.shared?.fingerprint===fingerprint);
+ if(existing)return {library:current,collection:existing,duplicate:true};
+ if(!Array.isArray(shared.items)||!shared.items.length)throw Error('This collection contains no saves.');
+ checkLibrarySize(current.items.length+shared.items.length,current.collections.length+1);
+ const id=uid(), now=Date.now();
+ const name=uniqueCollectionName(shared.title,current.collections);
+ const received=normalizeLibrary({
+   version:1,settings:current.settings,collections:[{id,name,color:'#bb6646',shared:details}],
+   items:shared.items.map((card,index)=>({
+     id:uid(),collectionId:id,url:card.url,title:card.title,notes:card.notes,tags:card.tags,
+     cover:card.cover,images:card.images.map(image=>({id:uid(),data:image.data})),
+     // The library and a new manual order both sort by creation time.
+     createdAt:now-index,updatedAt:now-index
+   }))
+ });
+ const collection=received.collections[0];
+ const library={...current,collections:[...current.collections,collection],items:current.items.concat(received.items)};
+ return {library,collection,duplicate:false};
+}
 function mergeLibraries(current,incoming){
  const other=normalizeLibrary(incoming),result=structuredClone(current),cm=new Map();
- for(const c of other.collections){let existing=result.collections.find(e=>e.name.toLowerCase()===c.name.toLowerCase());if(!existing){existing={...c,id:uid()};result.collections.push(existing);}cm.set(c.id,existing.id);}
- const urls=new Set(result.items.map(i=>i.url));let added=0,skipped=0,remapped=0;
+ for(const c of other.collections){
+   let existing=result.collections.find(e=>c.shared
+     ? e.shared?.fingerprint===c.shared.fingerprint
+     : !e.shared && e.name.toLowerCase()===c.name.toLowerCase());
+   if(!existing){
+     existing={...c,id:uid(),name:uniqueCollectionName(c.name,result.collections)};
+     result.collections.push(existing);
+   }
+   cm.set(c.id,existing.id);
+ }
+ // Ordinary backup imports still skip duplicate URLs. Each received page
+ // has its own copies and may itself contain repeated links with distinct notes.
+ const urls=new Set(), receivedUrls=new Map();
+ for(const c of result.collections)if(c.shared)receivedUrls.set(c.id,new Set());
+ for(const card of result.items)(receivedUrls.get(card.collectionId)??urls).add(card.url);
+ let added=0,skipped=0,remapped=0;
  // A restore into a new library can adopt the full catalog, including unused
  // types. A merge into an established one must leave existing saves alone.
  if(other.settings.types && !result.settings.types && result.items.every(i=>i.demo)){
@@ -81,7 +157,9 @@ function mergeLibraries(current,incoming){
  const catalog=typeList(result).slice();
  const imported=new Map(typeList(other).map(t=>[t.id,t]));
  for(const i of other.items){
-   if(urls.has(i.url)){skipped++;continue;}
+   const collectionId=cm.get(i.collectionId)||'';
+   const received=receivedUrls.get(collectionId);
+   if((received??urls).has(i.url)){skipped++;continue;}
    const from=imported.get(i.type);
    let target=catalog.find(t=>t.id===i.type) || catalog.find(t=>t.label.normalize('NFC').toLowerCase()===from.label.normalize('NFC').toLowerCase());
    if(!target&&other.settings.types&&catalog.length<TYPE_LIMIT){
@@ -90,9 +168,11 @@ function mergeLibraries(current,incoming){
      target=from;
    }
    if(!target)remapped++;
-   result.items.push({...i,id:uid(),type:target?.id||'other',collectionId:cm.get(i.collectionId)||'',demo:false});
-   urls.add(i.url);added++;
+   result.items.push({...i,id:uid(),type:target?.id||'other',collectionId,demo:false});
+   if(!received)urls.add(i.url);
+   added++;
  }
+ checkLibrarySize(result.items.length,result.collections.length);
  return {library:result,added,skipped,remapped};
 }
 function filterItems(items,{view='all',collection='',type='all',query='',sort='newest',tag=''}={}){
@@ -122,5 +202,6 @@ function createDemo(){
 }
 root.CurioModel={
  PROJECT_URL:'https://github.com/artexmg/mimati',
- TYPES,DEFAULT_TYPES,TYPE_LIMIT,NOTE_LIMIT,noteText,lastChanged,normalizeTypes,typeList,typeOrDefault,withTypes,uid,safeUrl,domain,inferType,youtubeId,defaultTitle,tags,validImage,validCover,normalizeLibrary,mergeLibraries,filterItems,createDemo};
+ TYPES,DEFAULT_TYPES,TYPE_LIMIT,NOTE_LIMIT,noteText,lastChanged,normalizeTypes,typeList,typeOrDefault,withTypes,uid,safeUrl,domain,inferType,youtubeId,defaultTitle,tags,validImage,validCover,normalizeLibrary,mergeLibraries,filterItems,createDemo,
+ normalizeShared,uniqueCollectionName,addSharedCollection,shareFilename};
 })(globalThis);

@@ -31,7 +31,6 @@ jobs:
           name: curio-walkthrough
           path: |
             docs/images/*.png
-            docs/examples/light-after-dusk.json
             docs/examples/light-after-dusk.html
           if-no-files-found: error
           retention-days: 3

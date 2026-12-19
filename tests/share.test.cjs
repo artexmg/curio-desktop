@@ -4,7 +4,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { validateLibrary } = require('../desktop/library.cjs');
 require('../dist/model.js');
 
 // Use the actual offline file, including its embedded artwork and sample.
@@ -12,23 +11,39 @@ const html = fs.readFileSync(path.join(__dirname, '../share/Curio-Share.html'), 
 const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(script);
 const core = script.slice(0, script.indexOf('const $=id=>'));
-const share = vm.runInNewContext(core + '\n({ SAMPLE, readBackup, sharedData, asCurio, reader, htmlFile, safeLink, droppedUrl })', { URL });
+const share = vm.runInNewContext(core + '\n({ SAMPLE, readBackup, sharedData, reader, htmlFile, safeLink, droppedUrl, shareFilename })', { URL });
 const options = { title: 'Three studies', author: 'Sam', intro: '', notes: false, images: false };
 const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/w8AAgMBApTnhakAAAAASUVORK5CYII=';
 
-test('a shared file passes desktop validation and imports into the current collection format', () => {
-  const sample = share.sharedData(share.SAMPLE, new Set([1, 0]), { ...options, notes: true });
-  const backup = validateLibrary(JSON.parse(JSON.stringify(share.asCurio(sample))));
-  const empty = { version: 1, collections: [], items: [], settings: {} };
-  const { library, added } = CurioModel.mergeLibraries(empty, backup);
-  assert.equal(added, 2);
-  assert.equal(library.collections[0].name, options.title);
-  assert.equal(library.items[0].url, share.SAMPLE[1].url);
-  assert.equal(library.items[0].notes, share.SAMPLE[1].body);
-  assert.equal(CurioModel.mergeLibraries(library, backup).skipped, 2);
+// Keep these tests on the exported document. The preview may include editor
+// actions, but the single file sent to a friend must be readable on its own.
+function articles(page) {
+  return page.match(/<article\b[^>]*>[\s\S]*?<\/article>/g) || [];
+}
+
+test('the offline tool marks the selected cards in reading order for Mimati', () => {
+  const sample = share.sharedData(share.SAMPLE, new Set([1, 0]), {...options, notes:true, intro:'For Sunday.'});
+  const page = share.htmlFile(sample, '');
+  assert.match(page, /<main data-mimati-collection="1" data-mimati-count="2">/);
+  assert.match(page, /<h1 data-mimati-title>Three studies<\/h1>/);
+  assert.match(page, /data-mimati-author[^>]*>Sam</);
+  assert.match(page, /data-mimati-message[^>]*>For Sunday\.</);
+  const cards = articles(page);
+  assert.equal(cards.length, 2);
+  for (const [position, index] of [1, 0].entries()) {
+    const source = share.SAMPLE[index];
+    const article = cards[position];
+    assert.match(article, /<article\b[^>]*data-mimati-card/);
+    assert.match(article, /<a\b[^>]*data-mimati-link/);
+    assert.ok(article.includes(source.url.replaceAll('&', '&amp;')));
+    assert.ok(article.includes(source.body));
+    assert.match(article, /data-mimati-name/);
+    assert.match(article, /data-mimati-notes/);
+    assert.match(article, /data-mimati-art=/);
+  }
 });
 
-test('both exports contain only selected cards, and text and images require separate choices', () => {
+test('the offline tool includes only selected cards, with text and images individually optional', () => {
   const input = CurioModel.createDemo();
   Object.assign(input.items[0], {
     notes: 'Personal thoughts', why: 'Personal motivation', tags: ['Unshared tag'],
@@ -39,16 +54,26 @@ test('both exports contain only selected cards, and text and images require sepa
   const { entries } = share.readBackup(input);
   for (const notes of [false, true]) for (const images of [false, true]) {
     const data = share.sharedData(entries, new Set([0]), { ...options, notes, images });
-    for (const output of [share.htmlFile(data, ''), JSON.stringify(share.asCurio(data))]) {
-      assert.doesNotMatch(output, /Unselected title|Hidden collection|private-filename|Unshared tag/);
-      assert.equal(output.includes('Personal thoughts'), notes);
-      assert.equal(output.includes('Personal motivation'), notes);
-      assert.equal(output.includes(image), images);
-    }
+    const output = share.htmlFile(data, '');
+    assert.doesNotMatch(output, /Unselected title|Hidden collection|private-filename|Unshared tag/);
+    assert.equal(output.includes('Personal thoughts'), notes);
+    assert.equal(output.includes('Personal motivation'), notes);
+    assert.equal(output.includes('data-mimati-notes'), notes);
+    assert.equal(output.includes(image), images);
+    assert.equal(output.includes('data-mimati-cover'), images);
+    assert.equal(output.includes('data-mimati-image'), images);
   }
   entries[0].showText = false;
   const redacted = share.sharedData(entries, new Set([0]), { ...options, notes: true });
-  assert.doesNotMatch(JSON.stringify(share.asCurio(redacted)), /Personal thoughts|Personal motivation/);
+  assert.doesNotMatch(share.htmlFile(redacted, ''), /Personal thoughts|Personal motivation|data-mimati-notes/);
+});
+
+test('the offline tool prevents sending a note too long for the receiving library', () => {
+  const entries = [{...share.SAMPLE[0], body:'x'.repeat(CurioModel.NOTE_LIMIT + 1)}];
+  const data = share.sharedData(entries, new Set([0]), {...options, notes:true});
+  assert.throws(() => share.htmlFile(data, ''));
+  const redacted = share.sharedData(entries, new Set([0]), options);
+  assert.doesNotMatch(share.htmlFile(redacted, ''), /data-mimati-notes/);
 });
 
 test('the reader escapes markup, keeps web references clickable and omits editor controls', () => {
@@ -71,6 +96,19 @@ test('browser and plain text drops retain query and fragment and reject unsafe U
   }
 });
 
+test('desktop and standalone sharing produce the same safe HTML attachment name', () => {
+  for (const [title, expected] of [
+    ['Música para el domingo 🎵', 'Música para el domingo 🎵.html'],
+    ['  My collection.HTML  ', 'My collection.html'],
+    ['../../Boleros: día/noche', 'Boleros día noche.html'],
+    ['CON', 'Mimati-share.html'],
+    ['..', 'Mimati-share.html']
+  ]) {
+    assert.equal(share.shareFilename(title), expected);
+    assert.equal(CurioModel.shareFilename(title), expected);
+  }
+});
+
 // In-app sharing uses the same private-by-default policy.
 require('../dist/share-art.js');
 require('../dist/share.js');
@@ -88,13 +126,12 @@ test('default sharing strips private text, images, source IDs, flags, timestamps
   const library = M.createDemo();
   library.items[0] = card;
   const original = structuredClone(library);
-  for (const format of ['json', 'html']) {
-    const shared = exportShare(format, library.items.slice(0, 1), {title: 'Weekend reading'});
-    assert.match(shared, /A good find/);
-    assert.match(shared, /Weekend reading/);
-    assert.doesNotMatch(shared, /private|1700045678999|iVBORw0|hve-core|agents|favorite|demo/i);
-    assert.ok(shared.includes(format === 'html' ? card.url.replace('&', '&amp;') : card.url));
-  }
+  const shared = exportShare('html', library.items.slice(0, 1), {title: 'Weekend reading'});
+  assert.match(shared, /A good find/);
+  assert.match(shared, /Weekend reading/);
+  assert.doesNotMatch(shared, /private|1700045678999|iVBORw0|hve-core|agents|favorite|demo/i);
+  assert.doesNotMatch(shared, /data-mimati-(notes|tag|image|cover|author|message)\b/);
+  assert.ok(shared.includes(card.url.replace('&', '&amp;')));
   assert.deepEqual(library, original);
 });
 
@@ -116,17 +153,18 @@ test('both HTML readers link to the official project once in the footer, outside
     assert.ok(links[0].includes(`href="${repo}"`));
     assert.match(links[0], /target="_blank"/);
     assert.match(links[0], /rel="noopener noreferrer"/);
-    assert.match(links[0], />Get Mimati on GitHub ↗<\/a>/);
+    assert.match(links[0], />Get Mimati ↗<\/a>/);
+    assert.ok(footer.includes('Enjoyed this collection?'));
+    assert.ok(footer.includes('Create your own with Mimati.'));
+    assert.ok(footer.includes('Already have Mimati? Drag this file into your library.'));
     assert.match(footer, /Made with curiosity by Artlabs/);
     assert.ok(footer.includes('Open source. Runs locally. No login. No nonsense.'));
     assert.ok(page.includes(logo), 'The offline reader should include the current Mimati mark');
     assert.doesNotMatch(page, /<script|<link |<img [^>]*src="https?:/i);
   }
-  assert.ok(!exportShare('json', [card]).includes(repo));
-  assert.ok(!JSON.stringify(share.asCurio(sample)).includes(repo));
 });
 
-test('both readers apply only supported themes to HTML and never add a theme to shared JSON', () => {
+test('both readers apply only supported themes to HTML', () => {
   const dataset = {};
   const context = {CurioModel: M, CurioShareArt, document: {documentElement: {dataset}}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../dist/share.js'), 'utf8'), context);
@@ -139,8 +177,6 @@ test('both readers apply only supported themes to HTML and never add a theme to 
       assert.ok(page.includes(`<html lang="en" data-theme="${selected}">`));
       assert.doesNotMatch(page, /<script/);
     }
-    assert.equal(render('json', [card]), exportShare('json', [card]));
-    assert.deepEqual(share.asCurio(sample(theme), 1234), share.asCurio(sample(), 1234));
   }
 });
 
@@ -149,10 +185,10 @@ test('a signed page shows one credit and a personal message, even when sharing j
   for (const rows of [[card], [card, M.createDemo().items[1]]]) {
     const page = exportShare('html', rows, signature);
     assert.equal(page.match(/Curated by/g)?.length, 1);
-    assert.match(page, /Curated by <bdi>Fern &amp; Finn<\/bdi>/);
+    assert.match(page, /Curated by <bdi data-mimati-author>Fern &amp; Finn<\/bdi>/);
     assert.ok(page.includes(signature.message));
-    assert.ok(page.indexOf('Curated by') < page.indexOf('<article>'));
-    assert.equal(exportShare('json', rows, signature), exportShare('json', rows));
+    assert.ok(page.indexOf('Curated by') < page.indexOf('<article'));
+    assert.match(page, /data-mimati-message/);
   }
 });
 
@@ -162,12 +198,12 @@ test('the two signature fields are independent, bounded, and treated as plain te
   const page = opt => exportShare('html', [card], opt);
   assert.equal(page({author:'  ', message:'\n'}), page());
   assert.doesNotMatch(page(), /Curated by|class="dedication"/);
-  assert.match(page({author}), /Curated by <bdi>Taylor &lt;script&gt;&amp; &quot;T&quot;<\/bdi>/);
+  assert.match(page({author}), /Curated by <bdi data-mimati-author>Taylor &lt;script&gt;&amp; &quot;T&quot;<\/bdi>/);
   assert.doesNotMatch(page({author}), /<script|class="dedication"/);
   assert.match(page({message}), /&lt;img src=&quot;tracker&quot;&gt; Here&#39;s a link/);
   assert.doesNotMatch(page({message}), /<img|Curated by|href="https:\/\/example.org\/ref"/);
   const long = page({author: 'A'.repeat(100), message: 'M'.repeat(500)});
-  assert.match(long, /<bdi>A{80}<\/bdi>/);
+  assert.match(long, /<bdi data-mimati-author>A{80}<\/bdi>/);
   assert.match(long, />M{280}<\/p>/);
 });
 
@@ -175,38 +211,37 @@ test('cards with custom types get a local illustration without sharing private t
   const item = {...card, type: 'custom-secret-type', typeLabel: 'Personal taxonomy', cover:''};
   const page = exportShare('html', [item]);
   assert.match(page, /<use href="#curio-share-art-(?:design|research)"/);
-  assert.doesNotMatch(page + exportShare('json', [item]), /custom-secret-type|Personal taxonomy/);
+  assert.doesNotMatch(page, /custom-secret-type|Personal taxonomy/);
 });
 
-test('each optional field has its own opt-in in both formats', () => {
-  const options = {why: card.why, notes: card.notes, tags: card.tags[0], images: image};
-  for (const name of Object.keys(options)) {
-    for (const format of ['json', 'html']) {
-      const shared = exportShare(format, [card], {[name]: true});
-      for (const [key, value] of Object.entries(options)) assert.equal(shared.includes(value), name === key);
-      assert.doesNotMatch(shared, /private-name|private-clip|private\.example|private-description/);
-    }
+test('Notes includes both legacy fields together, independently of tags and clippings', () => {
+  for (const name of ['notes', 'tags', 'images', 'why']) {
+    const shared = exportShare('html', [card], {[name]:true});
+    assert.equal(shared.includes(card.notes), name === 'notes');
+    assert.equal(shared.includes(card.why), name === 'notes');
+    assert.equal(shared.includes(card.tags[0]), name === 'tags');
+    assert.equal(shared.includes(image), name === 'images');
+    assert.doesNotMatch(shared, /private-name|private-clip|private\.example|private-description/);
   }
 });
 
-test('shared JSON imports as one collection in desktop Mimati, with embedded images and fresh IDs', () => {
-  const options = {title: 'Films', tags: true, why: true, notes: true, images: true};
-  const rows = [{...card, cover: image}, M.createDemo().items[2]];
-  const library = validateLibrary(JSON.parse(exportShare('json', rows, options)));
-  const {library: merged, added} = M.mergeLibraries({version: 1, items: [], collections: []}, library);
-  assert.equal(added, 2);
-  assert.equal(merged.collections.length, 1);
-  assert.equal(merged.collections[0].name, 'Films');
-  assert.ok(merged.items.every(i => i.collectionId === merged.collections[0].id && !i.favorite && !i.demo));
-  const item = merged.items[0];
-  assert.notEqual(item.id, card.id);
-  assert.equal(item.images[0].data, image);
-  assert.equal(item.images[0].name, 'Clipping-1.png');
-  assert.equal(item.cover, image);
-  assert.equal(item.notes, card.notes);
-  assert.equal(item.why, card.why);
-  assert.deepEqual(item.tags, card.tags);
-  assert.equal(M.mergeLibraries(merged, library).skipped, 2);
+test('the import markers describe exactly the visible cards, without embedding a second copy', () => {
+  const originalCover = 'data:image/png;base64,cHJpdmF0ZQ==';
+  const rows = [{...card, cover:originalCover}, M.createDemo().items[2]];
+  const page = exportShare('html', rows, {title:'Films', tags:true, notes:true, images:true});
+  assert.match(page, /<main data-mimati-collection="1" data-mimati-count="2">/);
+  assert.match(page, /<h1 data-mimati-title>Films<\/h1>/);
+  const entries = articles(page);
+  assert.equal(entries.length, 2);
+  assert.ok(entries.every(entry => entry.includes('data-mimati-card') && entry.includes('data-mimati-link')));
+  assert.match(entries[0], /data-mimati-name[^>]*>A good find</);
+  assert.match(entries[0], /data-mimati-notes[^>]*>private-why\n\nprivate-notes</);
+  assert.match(entries[0], /data-mimati-tag[^>]*>private-tag</);
+  assert.match(entries[0], /<img\b[^>]*data-mimati-image/);
+  assert.ok(entries[1].includes(rows[1].url));
+  assert.ok(!page.includes(originalCover));
+  assert.equal(page.split(image).length - 1, 1);
+  assert.doesNotMatch(page, /private-name|private-id|private-source|private-clip|private-description/);
 });
 
 test('standalone page escapes all text, blocks scripts and never embeds remote or executable images', () => {
@@ -222,13 +257,11 @@ test('standalone page escapes all text, blocks scripts and never embeds remote o
 });
 
 test('invalid links, unexpected formats and empty selections fail closed', () => {
-  for (const format of ['json', 'html']) {
-    assert.throws(() => exportShare(format, []));
-    for (const url of ['javascript:alert(1)', 'file:///a', 'https://user:password@example.org', '', 'https://example.org/' + 'a'.repeat(16000)]) {
-      assert.throws(() => exportShare(format, [{...card, url}]));
-    }
+  assert.throws(() => exportShare('html', []));
+  for (const url of ['javascript:alert(1)', 'file:///a', 'https://user:password@example.org', '', 'https://example.org/' + 'a'.repeat(16000)]) {
+    assert.throws(() => exportShare('html', [{...card, url}]));
   }
-  assert.throws(() => exportShare('exe', [card]));
+  for (const format of ['json', 'links', 'exe']) assert.throws(() => exportShare(format, [card]));
 });
 
 test('reader links additional web references only when the sender includes the note', () => {
@@ -238,7 +271,8 @@ test('reader links additional web references only when the sender includes the n
   const page = exportShare('html', [item], {notes: true});
   assert.ok(page.includes('href="https://refs.example.org/a?x=1&amp;y=2"'));
   assert.doesNotMatch(page, /href="https:\/\/user/);
-  assert.equal(JSON.parse(exportShare('json', [item], {notes: true})).items[0].notes, notes);
+  assert.equal((page.match(/\bdata-mimati-link\b/g) || []).length, 1);
+  assert.match(page, /data-mimati-notes/);
 });
 
 test('HTML exports a clickable, offline cover for every chosen card and reuses illustrations', () => {
@@ -250,8 +284,11 @@ test('HTML exports a clickable, offline cover for every chosen card and reuses i
   assert.equal((html.match(/href="#curio-share-art-film"/g) || []).length, 3);
   assert.equal((html.match(/href="#curio-share-art-music"/g) || []).length, 1);
   assert.doesNotMatch(html, /assets\/|<script|https:\/\/private|private-tag|<img/);
-  for (const article of html.split('<article>').slice(1)) {
-    assert.match(article, /^\s*<a href="https:\/\/[^"]+" target="_blank" rel="noopener noreferrer">\s*<span class="card-visual">/);
+  const entries = articles(html);
+  assert.equal(entries.length, 4);
+  for (const article of entries) {
+    assert.match(article, /<a\b[^>]*href="https:\/\/[^"]+"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*>\s*<span\b[^>]*class="card-visual"/);
+    assert.match(article, /data-mimati-art=/);
   }
 });
 
@@ -266,7 +303,8 @@ test('only processed thumbnails for selected cards go to HTML and can be turned 
   const text = exportShare('html', [card], {previews, covers:false, notes:true});
   assert.doesNotMatch(text, /<img|class="card-visual"|<use /);
   assert.match(text, /private-notes/);
-  assert.doesNotMatch(exportShare('json', [card], {previews, covers:true}), /base64|private/);
+  assert.match(html, /<img\b[^>]*data-mimati-cover/);
+  assert.doesNotMatch(text, /data-mimati-cover|data-mimati-art/);
   for (const bad of ['https://example.org/tracker', 'data:image/svg+xml;base64,XQ==', image+'" onerror="alert(1)']) {
     const page = exportShare('html', [card], {previews:new Map([[card, bad]])});
     assert.match(page, /<use href="#curio-share-art-/);
@@ -277,9 +315,9 @@ test('only processed thumbnails for selected cards go to HTML and can be turned 
 test('a large selection keeps all previews beyond the first dialog page', () => {
   const cards = Array.from({length:35}, (_, i) => ({...card, url:'https://example.org/' + i}));
   const html = exportShare('html', cards, {previews:new Map([[cards.at(-1), image]])});
-  assert.equal((html.match(/<article>/g) || []).length, 35);
+  assert.equal(articles(html).length, 35);
   assert.equal((html.match(/class="card-visual"/g) || []).length, 35);
-  assert.ok(html.split('<article>').at(-1).includes(image));
+  assert.ok(articles(html).at(-1).includes(image));
 });
 
 function shareClient({desktop, navigator, File} = {}) {
@@ -289,57 +327,71 @@ function shareClient({desktop, navigator, File} = {}) {
   return context.CurioShare;
 }
 
-test('message shortcuts hand off only selected URLs, even when a page includes private notes', async () => {
+test('the share handoff rejects link-only actions and JSON without contacting other apps', async () => {
   const events = [];
-  const record = value => events.push(JSON.parse(JSON.stringify(value)));
-  const client = shareClient({desktop:{shareNative:record, composeShare:record},
-    navigator:{clipboard:{writeText:record}}});
-  const second = {...card, url:'https://example.org/second#start'};
-  const config = {title:'Secret', author:'Anonymous', message:'Private', why:true, notes:true, images:true, tags:true};
-  const links = card.url + '\n' + second.url;
-  await client.handoff('links', [card], config);
-  await client.handoff('links', [card,second], config);
-  await client.handoff('mail', [card], config);
-  await client.handoff('whatsapp', [card,second], config);
-  await client.handoff('copy', [card,second], config);
-  assert.deepEqual(events, [
-    {format:'url',content:card.url}, {format:'text',content:links},
-    {service:'mail',text:card.url}, {service:'whatsapp',text:links}, links
-  ]);
-  await assert.rejects(client.handoff('links', []));
-  await assert.rejects(client.handoff('mail', [{url:'file:///private'}]));
-  await assert.rejects(client.handoff('sms-from-untrusted-page', [card]));
-  const tooLong = await client.handoff('mail', [{url:'https://example.org/'+'a'.repeat(1900)}]);
-  assert.match(tooLong, /Copy/);
-  assert.equal(events.length, 5);
-});
-
-test('native attachments exactly match the reviewed export and default to no notes', async () => {
-  const events = [];
-  const {handoff} = shareClient({desktop:{shareNative:value=>events.push(value)}});
-  for (const format of ['html','json']) {
-    await handoff(format, [card]);
-    assert.equal(events.at(-1).format, format);
-    assert.equal(events.at(-1).content, exportShare(format, [card]));
-    assert.doesNotMatch(events.at(-1).content,/private-why|private-notes/);
-    const chosen = {...card, notes:'a'.repeat(M.NOTE_LIMIT-5)+'final',why:''};
-    await handoff(format, [chosen], {notes:true});
-    assert.ok(events.at(-1).content.includes('final'));
+  const record = value => events.push(value);
+  const client = shareClient({desktop:{shareNative:record, saveShare:record, composeShare:record},
+    navigator:{share:record, clipboard:{writeText:record}}});
+  for (const action of ['links','copy','mail','whatsapp','url','text','json','unknown']) {
+    await assert.rejects(client.handoff(action, [card], {notes:true, images:true}));
   }
+  await assert.rejects(client.handoff('html', []));
+  await assert.rejects(client.handoff('html', [{url:'file:///private'}]));
+  assert.equal(events.length, 0);
 });
 
-test('browser Web Share checks the exact payload before presenting an OS menu', async () => {
+test('one native handoff attaches only the reviewed page and never opens a save dialog', async () => {
+  const events = [];
+  const {handoff} = shareClient({desktop:{
+    shareNative:value=>events.push(value),
+    saveShare:()=>assert.fail('Saving a copy must be optional')
+  }});
+  await handoff('html', [card]);
+  assert.equal(events.length, 1);
+  assert.deepEqual(Object.keys(events[0]).sort(), ['content','format','title']);
+  assert.equal(events[0].format, 'html');
+  assert.equal(events[0].content, exportShare('html', [card]));
+  assert.doesNotMatch(events[0].content, /private-why|private-notes/);
+
+  const config = {title:'Boleros', author:'Sam', message:'For Sunday.', notes:true, tags:true, images:true};
+  const chosen = {...card, notes:'a'.repeat(M.NOTE_LIMIT-5)+'final', why:''};
+  const selection = [chosen, M.createDemo().items[1]];
+  await handoff('html', selection, config);
+  assert.equal(events.length, 2);
+  assert.equal(events[1].title, config.title);
+  assert.equal(events[1].content, exportShare('html', selection, config));
+  assert.ok(events[1].content.includes('final'));
+  const tooLong = {...chosen, why:'one more thought'};
+  await assert.rejects(handoff('html', [tooLong], config));
+  assert.equal(events.length, 2);
+});
+
+test('Web Share checks the exact HTML attachment and never falls back to plain links', async () => {
   const sent = [];
-  const navigator = {canShare:data=>!data.files, share:data=>sent.push(data)};
-  class File {constructor(contents, name) {this.contents=contents;this.name=name;}}
+  let checked;
+  const navigator = {canShare:data=>{checked=data;return false;}, share:data=>sent.push(data)};
   const {handoff} = shareClient({navigator, File});
-  await handoff('links', [card]);
-  assert.deepEqual(Object.keys(sent[0]), ['url']);
-  assert.equal(sent[0].url, card.url);
-  assert.match(await handoff('html', [card]), /save the file/);
+  const config = {title:'Boleros for a Rainy Sunday', author:'Sam', message:'For you.', notes:true};
+  assert.match(await handoff('html', [card], config), /save a copy/i);
+  assert.equal(checked.files[0].type, 'text/html');
+  assert.equal(sent.length, 0);
+  navigator.canShare = data => {checked=data;return true;};
+  await handoff('html', [card], config);
   assert.equal(sent.length, 1);
-  navigator.canShare = () => true;
-  await handoff('json', [card]);
-  assert.equal(sent.at(-1).files[0].name,'Mimati-share.json');
-  assert.equal(sent.at(-1).files[0].contents[0],exportShare('json',[card]));
+  assert.equal(sent[0], checked);
+  assert.deepEqual(Object.keys(sent[0]), ['files']);
+  assert.equal(sent[0].files.length, 1);
+  const [file] = sent[0].files;
+  assert.equal(file.name, 'Boleros for a Rainy Sunday.html');
+  assert.equal(file.type, 'text/html');
+  assert.equal(await file.text(), exportShare('html', [card], config));
+  assert.match(await shareClient().handoff('html', [card]), /save a copy/i);
+});
+
+test('canceling Web Share does not open another target or auto-save a copy', async () => {
+  let attempts = 0;
+  const navigator = {share: async () => {attempts++; throw new DOMException('Canceled', 'AbortError');}};
+  const {handoff} = shareClient({navigator, File});
+  await assert.rejects(handoff('html', [card]), {name:'AbortError'});
+  assert.equal(attempts, 1);
 });

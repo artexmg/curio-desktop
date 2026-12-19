@@ -26,8 +26,8 @@
   function signature({author, message}) {
     const name = cleanAuthor(author);
     const text = typeof message === 'string' ? message.trim().slice(0, 280) : '';
-    return (name ? `<p class="byline">Curated by <bdi>${escape(name)}</bdi></p>` : '') +
-      (text ? `<p class="dedication" dir="auto">${escape(text)}</p>` : '');
+    return (name ? `<p class="byline">Curated by <bdi data-mimati-author>${escape(name)}</bdi></p>` : '') +
+      (text ? `<p class="dedication" data-mimati-message dir="auto">${escape(text)}</p>` : '');
   }
 
   // References dropped into the note stay clickable in the offline page.
@@ -43,32 +43,28 @@
     }).join('');
   }
 
-  // Both formats and the preview use the same allowlist. Never serialize or
-  // spread a source record, even when every optional field is checked.
+  // Preview and export use the same allowlist. Mark the visible fields
+  // directly so there is no second copy of the data hidden in the page.
   function selection(items, options = {}) {
     if (!items.length) throw Error('Choose at least one card.');
     return {
       version: 1,
-      collections: [{id: 'shared', name: cleanTitle(options.title), color: '#bb6646'}],
-      items: items.map((item, index) => {
+      title: cleanTitle(options.title),
+      items: items.map(item => {
         const url = model.safeUrl(item.url);
         if (!url || url.length > 16000 || !/^https?:\/\//i.test(item.url)) {
           throw Error('Check the selected web links.');
         }
         const pictures = options.images === true && Array.isArray(item.images)
           ? item.images.filter(image => isImage(image?.data)).slice(0, 30) : [];
+        const notes = options.notes === true ? model.noteText(item) : '';
+        if (notes.length > model.NOTE_LIMIT) throw Error('A selected note is too long.');
         return {
-          id: 'card-' + (index + 1), collectionId: 'shared', url,
+          url,
           title: String(item.title || model.domain(url)).slice(0, 500),
-          why: options.why === true ? String(item.why || '').slice(0, 10000) : '',
-          notes: options.notes === true ? String(item.notes || '').slice(0, model.NOTE_LIMIT) : '',
+          notes,
           tags: options.tags === true ? model.tags(item.tags) : [],
-          cover: options.images === true && isImage(item.cover) ? item.cover : '',
-          images: pictures.map(({data}, i) => ({
-            id: 'clip-' + (i + 1),
-            name: 'Clipping-' + (i + 1) + '.' + data.slice(11, data.indexOf(';')),
-            data
-          }))
+          images: pictures.map(({data}) => data)
         };
       })
     };
@@ -117,7 +113,7 @@
     .curio-paper article:nth-child(3n) .print:first-child{background:#eee9d5;color:#716233}
     .curio-paper .print span{font:500 13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin-right:14px}
     .curio-paper h2{font:normal 26px/1.2 Georgia,serif;letter-spacing:-.4px;margin:0}
-    .curio-paper h2 span{font:18px sans-serif;font-variant-emoji:text;white-space:nowrap;color:var(--link)}
+    .curio-paper h2 [aria-hidden]{font:18px sans-serif;font-variant-emoji:text;white-space:nowrap;color:var(--link)}
     .curio-paper p{white-space:pre-wrap;margin:14px 0 0;color:var(--copy)}
     .curio-paper .signature:not(:empty){border-left:3px solid var(--throat);padding-left:15px;
       margin-top:clamp(16px,2.5cqi,26px);max-width:68ch}
@@ -129,12 +125,17 @@
     .curio-paper .topics{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
     .curio-paper .topics span{background:var(--wash);border-radius:30px;padding:3px 10px;font-size:12px;color:var(--copy)}
     .curio-paper img{display:block;width:100%;height:auto;margin-top:16px;border-radius:7px}
-    .curio-paper footer{border-bottom:0;border-top:1px solid var(--rule);margin-top:32px;padding:16px 0;
-      flex-wrap:wrap;color:var(--label);font:italic 17px Georgia,serif}
-    .curio-paper footer small{display:block;margin-top:5px;text-wrap:balance;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    .curio-paper footer a{color:var(--link);font:600 14px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-emoji:text;
-      text-decoration:underline;text-underline-offset:.22em}
-    .curio-paper footer a:hover{color:var(--heading)}
+    .curio-paper footer{border-bottom:0;border-top:1px solid var(--rule);margin-top:32px;padding:24px 0 0;
+      flex-wrap:wrap;gap:16px;color:var(--label);font-size:14px}
+    .curio-paper footer strong{display:block;color:var(--heading);font:normal 24px/1.25 Georgia,serif}
+    .curio-paper footer small{display:block;margin-top:4px;text-wrap:balance;font-size:13px}
+    .curio-paper footer a{display:inline-block;border-radius:8px;padding:10px 17px;color:#fff;
+      background:var(--link);font-weight:600;font-variant-emoji:text}
+    .curio-paper footer a:hover{background:var(--heading)}
+    .curio-paper .reader-credit{width:100%;display:flex;justify-content:space-between;gap:8px 16px;
+      flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:14px;font-size:13px}
+    .curio-paper .reader-credit em{font:italic 16px Georgia,serif}
+    @container (max-width:570px){.curio-paper footer{align-items:start;flex-direction:column}}
     @media print{.curio-paper section{display:block}.curio-paper article{break-inside:avoid;margin-bottom:16px}
       .curio-paper article>a:after{content:attr(href);font-size:11px}}
   `;
@@ -148,40 +149,42 @@
       if (config.covers === false) return '';
       const thumbnail = config.previews?.get(source);
       if (isImage(thumbnail)) {
-        return `<span class="card-visual"><img alt="" loading="lazy" src="${thumbnail}"></span>`;
+        return `<span class="card-visual"><img data-mimati-cover alt="" loading="lazy" src="${thumbnail}"></span>`;
       }
       const key = art.key(source);
       drawings.add(key);
-      return `<span class="card-visual">${art.draw(key)}</span>`;
+      return `<span class="card-visual" data-mimati-art="${key}">${art.draw(key)}</span>`;
     }
     const cards = data.items.map((item, index) => `
-      <article>
-        <a href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">
+      <article data-mimati-card>
+        <a data-mimati-link href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">
           ${visual(originals[index])}
           <div class="print"><span>${escape(model.domain(item.url))}</span>${String(index + offset + 1).padStart(2, '0')}</div>
-          <h2>${escape(item.title)}<span aria-hidden="true">&nbsp;↗</span></h2>
+          <h2><span data-mimati-name>${escape(item.title)}</span><span aria-hidden="true">&nbsp;↗</span></h2>
         </a>
-        ${item.why || item.notes ? `<p>${noteText(model.noteText(item))}</p>` : ''}
-        ${item.tags.length ? `<div class="topics">${item.tags.map(t => `<span>${escape(t)}</span>`).join('')}</div>` : ''}
-        ${item.images.map((img, i) => `<img loading="lazy" alt="Clipping ${i + 1}" src="${img.data}">`).join('')}
+        ${item.notes ? `<p data-mimati-notes>${noteText(item.notes)}</p>` : ''}
+        ${item.tags.length ? `<div class="topics">${item.tags.map(t => `<span data-mimati-tag>${escape(t)}</span>`).join('')}</div>` : ''}
+        ${item.images.map((data, i) => `<img data-mimati-image loading="lazy" alt="Clipping ${i + 1}" src="${data}">`).join('')}
       </article>`).join('');
     return `<div class="curio-paper">
       ${art.definitions(drawings)}
       <header><strong>${readerMark}<span>m<b>i</b>mat<b>i</b></span></strong><small>${total} ${total === 1 ? 'find' : 'finds'}</small></header>
       <div class="paper-intro">
-        <h1>${escape(data.collections[0].name)}</h1>
+        <h1 data-mimati-title>${escape(data.title)}</h1>
         <div class="signature">${signature(config)}</div>
       </div>
       <section>${cards}</section>
       <footer>
-        <span>Mimati · Made with curiosity by Artlabs<small>Open source. Runs locally. No login. No nonsense.</small></span>
-        <a data-curio-project href="${model.PROJECT_URL}" target="_blank" rel="noopener noreferrer">Get Mimati on GitHub ↗</a>
+        <div><strong>Enjoyed this collection?</strong>Create your own with Mimati.
+          <small>Already have Mimati? Drag this file into your library.</small></div>
+        <a data-curio-project href="${model.PROJECT_URL}" target="_blank" rel="noopener noreferrer">Get Mimati ↗</a>
+        <div class="reader-credit"><span>Open source. Runs locally. No login. No nonsense.</span>
+          <em>Made with curiosity by Artlabs</em></div>
       </footer></div>`;
   }
 
   function exportShare(format, items, options) {
     const data = selection(items, options);
-    if (format === 'json') return JSON.stringify(data);
     if (format !== 'html') throw Error('Unknown share format.');
     const theme = root.document?.documentElement?.dataset?.theme === 'amate' ? 'amate' : 'colibri';
     return `<!doctype html>
@@ -189,9 +192,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>${escape(data.collections[0].name)} · Mimati</title>
+<title>${escape(data.title)} · Mimati</title>
 <style>body{margin:0;padding:clamp(20px,5vw,70px);background:var(--reader-page)}${readerStyle}</style>
-</head><body><main>${reader(data, items, options)}</main></body></html>`;
+</head><body><main data-mimati-collection="1" data-mimati-count="${data.items.length}">${reader(data, items, options)}</main></body></html>`;
   }
 
   // Re-encode visible pixels. The original file, its name and embedded
@@ -215,12 +218,13 @@
     return canvas.toDataURL('image/jpeg', 0.84);
   }
 
-  async function save(format, content) {
-    if (root.curioDesktop) return root.curioDesktop.saveShare({format, content});
+  async function save(items, config) {
+    const content = exportShare('html', items, config);
+    const title = cleanTitle(config.title);
+    if (root.curioDesktop) return root.curioDesktop.saveShare({format:'html', content, title});
     const link = document.createElement('a');
-    link.download = 'Mimati-share.' + format;
-    const type = format === 'html' ? 'text/html' : 'application/json';
-    link.href = URL.createObjectURL(new Blob([content], {type}));
+    link.download = model.shareFilename(title);
+    link.href = URL.createObjectURL(new Blob([content], {type:'text/html;charset=utf-8'}));
     document.body.append(link);
     link.click();
     link.remove();
@@ -228,98 +232,24 @@
     return {canceled: false};
   }
 
-  // Link shortcuts deliberately bypass the document options. Only selected,
-  // validated destinations can reach the clipboard or a message draft.
-  function linkText(items) {
-    return selection(items).items.map(item => item.url).join('\n');
-  }
+  const unsupported = 'This device can’t share HTML files here. Save a copy to send instead.';
 
-  async function handoff(action, items, config = {}) {
+  // Present the file directly within the click gesture. Some browsers expose
+  // Web Share but accept only text or certain attachment types.
+  async function handoff(format, items, config = {}) {
+    if (format !== 'html') throw Error('Only HTML pages can be shared.');
     const app = root.curioDesktop;
-    const file = action === 'html' || action === 'json';
-    const content = file ? exportShare(action, items, config) : linkText(items);
-    if (action === 'copy') {
-      await root.navigator.clipboard.writeText(content);
-      return 'Links copied.';
-    }
-    if (action === 'mail' || action === 'whatsapp') {
-      if (encodeURIComponent(content).length > 1800) return 'Too many links for a draft. Copy them or share the page instead.';
-      await app.composeShare({service:action, text:content});
-      return 'Choose a recipient in the app to finish.';
-    }
-    if (!file && action !== 'links') throw Error('Unknown sharing action.');
-    const format = file ? action : items.length === 1 ? 'url' : 'text';
+    if (!app?.shareNative && (!root.navigator?.share || !root.File)) return unsupported;
+    const content = exportShare('html', items, config);
+    const title = cleanTitle(config.title);
     if (app?.shareNative) {
-      await app.shareNative({format, content});
-      return 'Choose an app and a recipient to finish sharing.';
+      await app.shareNative({format, content, title});
+      return 'Choose an app and a recipient in the share menu.';
     }
-    const data = file
-      ? {files:[new File([content], 'Mimati-share.' + format, {type:format === 'html' ? 'text/html' : 'application/json'})]}
-      : {[format]:content};
-    if (!root.navigator?.share || (root.navigator.canShare && !root.navigator.canShare(data))) {
-      return 'Your device cannot share this format here. Copy links or save the file instead.';
-    }
+    const data = {files:[new File([content], model.shareFilename(title), {type:'text/html'})]};
+    if (root.navigator.canShare && !root.navigator.canShare(data)) return unsupported;
     await root.navigator.share(data);
     return 'Share menu closed.';
-  }
-
-  function sendOptions(parent, items, config, preparing) {
-    const sheet = document.createElement('dialog');
-    sheet.id = 'send-dialog';
-    sheet.setAttribute('aria-labelledby', 'send-title');
-    const canShare = !!(root.curioDesktop?.shareNative || root.navigator?.share);
-    const canCompose = !!root.curioDesktop?.composeShare;
-    const single = items.length === 1;
-    const links = single ? 'link' : 'links';
-    const symbol = (name, path) => `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>${name}`;
-    sheet.innerHTML = `
-      <div class="small-dialog-content">
-        <div class="small-title"><h2 id="send-title">Share ${items.length} ${single ? 'save' : 'saves'}</h2>
-          <button class="icon-button" data-dismiss aria-label="Back to preview">×</button></div>
-        <p>Only the selected ${links} will go into a message. Your notes and images stay private.</p>
-        ${canShare ? `<button class="primary-button share-wide" data-send="links" autofocus>
-          ${symbol('Share ' + links + '…', 'M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2')}</button>
-          <small>Choose Messages or another app from your device’s share menu, if available.</small>` : ''}
-        <div class="send-actions">
-          ${canCompose ? `<button data-send="whatsapp">${symbol('WhatsApp','M21 11.7a9 9 0 0 1-13 8.1L3 21l1.3-4.7A9 9 0 1 1 21 11.7ZM9 8l1.1 2-1 1a10 10 0 0 0 4 4l1-1 2 1c0 3-4 2-7-1s-4-6-1-7Z')}</button>
-            <button data-send="mail">${symbol('Mail','M3 5h18v14H3zM3 6l9 7 9-7')}</button>` : ''}
-          <button data-send="copy">${symbol('Copy ' + links,'M9 9h12v12H9zM15 6V3H3v12h3')}</button>
-        </div>
-        ${canShare ? `<div class="send-file"><h3>Share a file</h3>
-          <p>Use the preview and privacy choices from the previous screen.</p>
-          <div class="send-actions">
-            <button data-send="html" ${preparing?'disabled':''}>${symbol('HTML page','M4 4h16v16H4zM4 9h16M8 13h8M8 16h5')}</button>
-            <button data-send="json">${symbol('Mimati JSON','M9 3H7v7l-3 2 3 2v7h2M15 3h2v7l3 2-3 2v7h-2')}</button>
-          </div></div>` : ''}
-        <div role="status" id="send-feedback">${preparing ? 'Preparing page covers…' : ''}</div>
-      </div>`;
-    let sending = false;
-    sheet.onkeydown = event => event.stopPropagation();
-    sheet.oncancel = event => { if (sending) event.preventDefault(); };
-    sheet.onclose = () => { sheet.remove(); parent.querySelector('#share-send').focus(); };
-    sheet.onclick = async event => {
-      const button = event.target.closest('button');
-      if (sending || !button) return;
-      if (button.hasAttribute('data-dismiss')) return sheet.close();
-      const feedback = sheet.querySelector('#send-feedback');
-      const action = button.dataset.send;
-      try {
-        sending = true;
-        sheet.inert = true;
-        feedback.textContent = 'Preparing…';
-        feedback.textContent = await handoff(action, items, config);
-      } catch (err) {
-        feedback.textContent = err.name === 'AbortError' ? 'Sharing canceled.' :
-          action === 'copy' ? 'Couldn’t copy the links. Save a file from the preview instead.' :
-          'Couldn’t open this option. Check the app is installed, copy the links or save a file.';
-      } finally {
-        sending = false;
-        sheet.inert = false;
-        button.focus();
-      }
-    };
-    parent.append(sheet);
-    sheet.showModal();
   }
 
   function open({items, title}) {
@@ -339,11 +269,11 @@
           <label for="share-title">Collection title</label>
           <input type="text" id="share-title" maxlength="80" value="${escape(cleanTitle(title))}" autofocus>
           <div class="share-signature">
-            <label for="share-author">Curated by <small>HTML only</small></label>
+            <label for="share-author">Curated by</label>
             <input type="text" id="share-author" placeholder="Name or nickname" maxlength="80"
               autocomplete="off" aria-describedby="share-name-hint" value="${escape(lastAuthor())}">
-            <small id="share-name-hint">Mimati remembers your name on this device. Clear it to omit the byline.</small>
-            <label for="share-message">Personal message <small>HTML only</small></label>
+            <small id="share-name-hint">Saved on this device. Clear to hide the byline.</small>
+            <label for="share-message">Personal message</label>
             <textarea id="share-message" placeholder="For your curiosity." rows="2" maxlength="280" autocomplete="off"></textarea>
           </div>
           <label class="share-all"><input type="checkbox" id="share-all">Select all<span id="share-count" aria-live="polite"></span></label>
@@ -351,17 +281,17 @@
             <label><input type="checkbox" checked name="card" value="${i}">
               <span>${escape(item.title)}<small>${escape(item.url)}</small></span>
             </label>`).join('')}</div>
-          <p>Titles and full URLs are always included. Check for private links before sending.</p>
-          <div class="cover-options">
-            <label><input type="checkbox" name="covers" checked>HTML cover previews</label>
-            <small>Includes thumbnails of your card covers, even ones you uploaded. Missing covers use Mimati illustrations.</small>
-            <button id="share-fetch" class="text-button" hidden>Find website previews</button>
-            <small id="cover-progress" role="status"></small>
-          </div>
+          <p>Check titles and full URLs for private details.</p>
           <fieldset><legend>Also include</legend>
             ${Object.entries(fields).map(([name, text]) => `<label><input type="checkbox" name="${name}">${text}</label>`).join('')}
           </fieldset>
-          <p id="share-image-warning" hidden>Clippings keep their metadata. Mimati JSON also includes original saved covers with this option.</p>
+          <p id="share-image-warning" hidden>Image clippings may include private metadata, such as location.</p>
+          <div class="cover-options">
+            <label><input type="checkbox" name="covers" checked>Cover previews</label>
+            <small>Includes thumbnails of uploaded covers. Missing covers use illustrations.</small>
+            <button id="share-fetch" class="text-button" hidden>Find website previews</button>
+            <small id="cover-progress" role="status"></small>
+          </div>
         </div>
         <div class="share-reader">
           <div class="share-preview-bar">Reader preview
@@ -376,14 +306,16 @@
       </div>
       <div class="dialog-footer">
         <span id="share-status" role="status"></span>
-        <button class="secondary-button" data-format="json">Save Mimati JSON</button>
-        <button class="secondary-button" data-format="html">Save HTML page</button>
-        <button class="primary-button" id="share-send" aria-haspopup="dialog">Share…</button>
+        <button class="secondary-button" data-format="html">Save a copy</button>
+        <button class="primary-button" id="share-send">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></svg>
+          Share…
+        </button>
       </div>`;
     const find = selector => dialog.querySelector(selector);
     const all = find('#share-all'), status = find('#share-status'), preview = find('#share-preview');
     const cards = Array.from(dialog.querySelectorAll('input[name=card]'));
-    const buttons = dialog.querySelectorAll('button[data-format]');
+    const copy = find('[data-format=html]');
     const send = find('#share-send');
     const pages = find('#share-pages');
     const pageSize = 12;
@@ -396,8 +328,6 @@
     const options = () => ({
       title: find('#share-title').value, covers: covers.checked, previews,
       author: author.value, message: message.value,
-      // One opt-in covers the two legacy storage fields.
-      why: find('input[name=notes]').checked,
       ...Object.fromEntries(Object.keys(fields).map(name => [name, find('input[name=' + name + ']').checked]))
     });
 
@@ -407,17 +337,12 @@
       all.indeterminate = count > 0 && count < cards.length;
       all.disabled = !cards.length;
       find('#share-count').textContent = count + ' of ' + cards.length + ' selected';
-      buttons.forEach(button => { button.disabled = !count || (!!job && button.dataset.format === 'html'); });
-      send.disabled = !count;
-      const html = find('#send-dialog [data-send="html"]');
-      if (html && !job && html.disabled) {
-        html.disabled = false;
-        const feedback = find('#send-feedback');
-        if (feedback.textContent === 'Preparing page covers…') feedback.textContent = '';
-      }
+      copy.disabled = send.disabled = !count || !!job;
       const config = options();
       find('#share-image-warning').hidden = !config.images;
-      status.textContent = 'Share links or a file. HTML opens in a browser. JSON imports into Mimati.';
+      status.textContent = job ? 'Preparing your page…'
+        : count ? 'One HTML file to open in a browser or drop into Mimati.'
+        : 'Select at least one card to share.';
       pages.hidden = count <= pageSize;
       pages.querySelector('span').textContent = (offset + 1) + '–' + Math.min(count, offset + pageSize);
       find('[data-page="-1"]').disabled = offset === 0;
@@ -442,8 +367,7 @@
         preview.scrollTop = scroll;
       } catch {
         preview.textContent = 'Check the selected web links.';
-        send.disabled = true;
-        buttons.forEach(button => { button.disabled = true; });
+        copy.disabled = send.disabled = true;
       }
     }
 
@@ -528,32 +452,34 @@
       offset += Number(button.dataset.page) * pageSize;
       update();
     };
-    send.onclick = () => {
-      if (!busy && chosen.length) sendOptions(dialog, chosen.slice(), options(), !!job);
-    };
-    buttons.forEach(button => {
-      button.onclick = async () => {
-        if (busy || !chosen.length) return;
-        busy = true;
-        dialog.inert = true;
-        status.textContent = 'Preparing your file…';
-        const format = button.dataset.format;
-        try {
-          const config = options();
-          const result = await save(format, exportShare(format, chosen, config));
-          if (format === 'html' && !result.canceled) rememberAuthor(config.author);
-          status.textContent = result.canceled ? 'Save canceled.' : format === 'html'
-            ? 'Your page is ready to send. Your friend can open it in any browser.'
-            : 'Your file is ready to send. Your friend can choose Import a collection in Mimati.';
-        } catch {
-          status.textContent = 'Couldn’t save the file. Check your links, file size and destination.';
-        } finally {
-          dialog.inert = false;
-          busy = false;
-          button.focus();
+    async function deliver(button) {
+      if (busy || job || !chosen.length || button.disabled) return;
+      busy = true;
+      dialog.inert = true;
+      status.textContent = 'Preparing your page…';
+      try {
+        const config = options();
+        if (button === send) {
+          const result = await handoff('html', chosen, config);
+          if (result !== unsupported) rememberAuthor(config.author);
+          status.textContent = result;
+        } else {
+          const result = await save(chosen, config);
+          if (!result.canceled) rememberAuthor(config.author);
+          status.textContent = result.canceled ? 'Save canceled.' : 'Your HTML page is ready to send.';
         }
-      };
-    });
+      } catch (err) {
+        status.textContent = err.name === 'AbortError' ? 'Sharing canceled.'
+          : button === send ? 'Couldn’t open the share menu. Save a copy to send instead.'
+          : 'Couldn’t save the page. Check your links, file size and destination.';
+      } finally {
+        dialog.inert = false;
+        busy = false;
+        button.focus();
+      }
+    }
+    send.onclick = () => deliver(send);
+    copy.onclick = () => deliver(copy);
     dialog.onkeydown = event => event.stopPropagation();
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
     find('#share-close').onclick = () => dialog.close();

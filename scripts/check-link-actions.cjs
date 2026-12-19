@@ -7,7 +7,14 @@ const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {validateSnapshot, materialize} = require('../desktop/sync-merge.cjs');
-const {validateLibrary} = require('../desktop/library.cjs');
+const nativePages = [];
+require('../desktop/share-system.cjs').createSharing = () => ({
+  async native(_window, output) {
+    nativePages.push(output);
+    return {opened:true};
+  },
+  async dispose() {}
+});
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-links-'));
 const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-cloud-'));
 app.setPath('userData', profile);
@@ -26,7 +33,8 @@ require('../desktop/metadata.cjs').getSharePreview = async url => {
 const shared = format => path.join(profile, 'Shared.' + format);
 dialog.showSaveDialog = async (_win, options) => {
   const format = options.filters[0].extensions[0];
-  assert.ok(['html', 'json'].includes(format));
+  assert.equal(format, 'html');
+  assert.ok(options.defaultPath.endsWith('.html'));
   return {canceled: false, filePath: shared(format)};
 };
 dialog.showOpenDialog = async (_win, options) => {
@@ -295,6 +303,15 @@ async function exerciseLibrary(visuals, repo) {
   check(bookmarks.length === 3 && !bookmarks.some(item => item.url === repo), 'Footer imported as a bookmark');
   check(parseBookmarks('<a href="' + repo + '">My own bookmark</a>').items.length === 1,
     'A deliberately saved link to Curio should still import');
+  check(!el('#share-dialog [data-format=json]'), 'Unexpected JSON option');
+  el('#share-send').click();
+  await until(() => !el('#share-dialog').inert, 'System picker did not return');
+  check(!el('#send-dialog'), 'Unexpected format picker');
+  if (window.curioDesktop.shareNative) {
+    check(el('#share-status').textContent.includes('recipient'), 'Native sharing failed');
+  } else {
+    check(el('#share-status').textContent.includes('Save a copy'), 'Expected a fallback');
+  }
   await saveShare('html');
   card().querySelector('button[data-share-item]').click();
   check(count('#share-dialog input[name=card]:checked') === 1, 'Single-card share included other cards');
@@ -306,21 +323,8 @@ async function exerciseLibrary(visuals, repo) {
   includeNotes.click();
   check(el('#share-preview').textContent.includes('My original notes'), 'Opted-in notes missing');
   el('#share-send').click();
-  check(el('#send-dialog[open] [data-send=copy]'), 'Link sharing choices missing');
-  if (['darwin','win32'].includes(window.curioDesktop.platform)) {
-    check(el('#send-dialog [data-send=links]') && el('#send-dialog [data-send=html]') &&
-      el('#send-dialog [data-send=json]'), 'Native share options missing');
-  }
-  // shell.openExternal is intercepted above. Never call a real messaging app.
-  for (const target of ['whatsapp','mail']) {
-    el('#send-dialog [data-send=' + target + ']').click();
-    await until(() => !el('#send-dialog').inert, 'Message draft did not return');
-    check(el('#send-feedback').textContent.includes('recipient'), 'Message draft failed');
-  }
-  el('#send-dialog [data-dismiss]').click();
-  await until(() => !el('#send-dialog'), 'Share choices did not dismiss');
-  includeNotes.click();
-  await saveShare('json');
+  await until(() => !el('#share-dialog').inert, 'Second share failed');
+  await closeShare();
 
   const showSync = () => el('.sidebar [data-sync="show"]').click();
   const syncButton = name => el('#small-dialog .sync-panel [data-sync="' + name + '"]:enabled');
@@ -368,6 +372,94 @@ async function exerciseLibrary(visuals, repo) {
   return {url, previews};
 }
 
+// Pass the actual generated attachment back through drag-and-drop and
+// the file picker, including a URL already saved with a personal note.
+async function receivePage(html, commonUrl) {
+  const el = selector => document.querySelector(selector);
+  const check = (ok, message) => { if (!ok) throw Error(message); };
+  const until = async (ready, message) => {
+    for (let n = 0; n < 120; n++) {
+      if (ready()) return;
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    throw Error(message);
+  };
+  const file = new File([html], 'Film night.HTML', {type:'text/html'});
+  const transfer = () => {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    return dt;
+  };
+  const drop = async () => {
+    const dataTransfer = transfer();
+    for (const type of ['dragover','drop']) {
+      const event = new DragEvent(type, {dataTransfer, bubbles:true, cancelable:true});
+      check(!el('#app').dispatchEvent(event), 'A file drop could navigate away');
+    }
+    await until(() => el('#receive-add'), 'No collection preview on drop');
+  };
+  const before = await window.curioDesktop.loadLibrary();
+  const original = before.items.find(item => item.url === commonUrl);
+  await drop();
+  check(el('.received-author').textContent === 'Curated by Studio Finch', 'Missing sender');
+  check(el('.received-message').textContent === 'Enjoy the screening.', 'Missing dedication');
+  check(el('.received-counts').textContent.includes('3 saves · 0 notes'), 'Expected three saves with private notes excluded');
+  check(el('#receive-add').textContent === 'Add to my library', 'Wrong initial action');
+  el('#receive-preview [data-small="close"]').click();
+  await until(() => !el('#receive-preview'), 'Preview did not clear on cancel');
+  check(JSON.stringify(before) === JSON.stringify(await window.curioDesktop.loadLibrary()), 'Cancel changed the library');
+
+  await drop();
+  el('#receive-add').click();
+  await until(() => el('.collection-credit .received-message'), 'No collection after accepting');
+  const after = await window.curioDesktop.loadLibrary();
+  const folder = after.collections.find(c => c.shared);
+  check(folder.shared.author === 'Studio Finch' && folder.shared.message === 'Enjoy the screening.', 'Credit was lost on disk');
+  const received = after.items.filter(item => item.collectionId === folder.id);
+  check(received.length === 3 && received.every(item => !item.notes && !item.why), 'Importer changed the selected cards');
+  check(after.items.length === before.items.length + 3 && after.collections.length === before.collections.length + 1,
+    'Expected a new separate collection');
+  check(JSON.stringify(after.items.find(i => i.id === original.id)) === JSON.stringify(original), 'Existing save changed');
+  check(received.find(i => i.url === commonUrl)?.cover.startsWith('data:image/'), 'Lost the embedded cover');
+  const expected = MimatiPage.parse(MimatiPage.fragment(html));
+  check([...document.querySelectorAll('#cards a.card-link')].every((a,i) => a.href === expected.items[i].url),
+    'Received cards out of order');
+
+  el('.device-button').click();
+  const input = el('#import-file');
+  input.files = transfer().files;
+  input.dispatchEvent(new Event('change', {bubbles:true}));
+  await until(() => el('#receive-add'), 'Missing preview via file picker');
+  check(el('#receive-add').textContent === 'Open collection', 'Could not recognize repeated import');
+  el('#receive-add').click();
+  check(JSON.stringify(await window.curioDesktop.loadLibrary()) === JSON.stringify(after), 'Repeated import changed the library');
+
+  const single = {url:'https://example.com/original', title:'Un domingo', notes:'A reference https://example.org/ref',
+    tags:['Boleros'], images:[{data:'data:image/png;base64,YQ=='}]};
+  const rendered = CurioShare.exportShare('html', [single], {title:'Boleros', notes:true, tags:true, images:true, covers:false});
+  const parse = text => MimatiPage.parse(MimatiPage.fragment(text));
+  const page = parse(rendered);
+  check(page.items.length === 1 && page.items[0].notes === single.notes && page.items[0].tags[0] === 'Boleros' &&
+    page.items[0].images[0].data === single.images[0].data && !page.items[0].cover, 'Lost opted-in contents');
+  for (const altered of [
+    rendered.replace('https://example.com/original','file:///private'),
+    rendered.replace('data:image/png;base64,YQ==','https://example.org/incoming.png'),
+    rendered.replace('data-mimati-count="1"', 'data-mimati-count="2"'),
+    rendered.replace('data-mimati-collection="1"', 'data-mimati-collection="9"')
+  ]) {
+    let rejected = false;
+    try { parse(altered); } catch { rejected = true; }
+    check(rejected, 'Invalid collection was accepted');
+  }
+  const legacy = '<main><div class="curio-paper"><h1>From 0.3.0</h1><div class="byline"><bdi>Art</bdi></div>' +
+    '<article><a href="https://example.org/"><h2>Link<span aria-hidden="true">↗</span></h2></a><p>Keep me</p></article>' +
+    '<footer><a data-curio-project href="https://github.com/artexmg/mimati">Get Mimati</a></footer></div></main>';
+  const old = parse(legacy);
+  check(old.items.length === 1 && old.items[0].title === 'Link' && old.items[0].notes === 'Keep me' && old.author === 'Art',
+    'Older reader did not import');
+  check(parse('<a href="https://example.org/">Bookmark</a>') === null, 'A bookmark became a collection');
+}
+
 const timer = setTimeout(() => { console.error('Link interaction check timed out'); app.exit(1); }, 45000);
 app.once('browser-window-created', (_event, win) => {
   win.webContents.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},
@@ -376,8 +468,7 @@ app.once('browser-window-created', (_event, win) => {
     try {
       const {url, previews} = await win.webContents.executeJavaScript(
         '(' + exerciseLibrary.toString() + ')(' + readVisuals.toString() + ',' + JSON.stringify(projectUrl) + ')', true);
-      assert.deepEqual(opened, [projectUrl, 'whatsapp://send?text=' + encodeURIComponent(url),
-        'mailto:?body=' + encodeURIComponent(url), url, url]);
+      assert.deepEqual(opened, [projectUrl, url, url]);
       const item = Menu.getApplicationMenu().getMenuItemById('about-curio');
       assert.equal(item.label, 'About Mimati');
       item.click();
@@ -395,18 +486,23 @@ app.once('browser-window-created', (_event, win) => {
       assert.ok(data.items.find(item => item.url === url).favorite);
       const page = fs.readFileSync(shared('html'), 'utf8');
       assert.match(page, /<!doctype html>/i);
-      assert.equal((page.match(/<article>/g) || []).length, 3);
+      assert.equal((page.match(/<article data-mimati-card>/g) || []).length, 3);
       assert.ok(page.includes(url.replace('&', '&amp;')));
       assert.ok(page.includes('Studio Finch') && page.includes('Enjoy the screening.'), 'Missing byline or message in HTML');
       assert.doesNotMatch(page, /<script|My original notes|example\.com\/reference|Explore the official Resolve|github\.com\/microsoft/i);
       assert.ok(previewRequests.includes(url), 'The selected link did not reach the preview service');
       await verifySavedPage(url, previews);
       console.log('Reopened the HTML offline and checked the thumbnail, illustrations, original link and GitHub footer.');
-      const packet = validateLibrary(JSON.parse(fs.readFileSync(shared('json'), 'utf8')));
-      assert.doesNotMatch(JSON.stringify(packet), /Studio Finch|Enjoy the screening|A private greeting/);
-      assert.deepEqual(packet.items.map(item => item.url), [url]);
-      assert.equal(packet.items[0].notes, '');
-      assert.equal(packet.collections.length, 1);
+      if (['darwin','win32'].includes(process.platform)) {
+        assert.deepEqual(nativePages.map(packet => packet.format), ['html','html']);
+        assert.equal(nativePages[0].content, page, 'Share and Save a copy should produce identical pages');
+        assert.match(nativePages[1].content, /My original notes/);
+        assert.match(nativePages[1].content, /A private greeting/);
+      }
+      await win.webContents.executeJavaScript("document.querySelector('#editor').close()");
+      await win.webContents.executeJavaScript('(' + receivePage.toString() + ')(' +
+        JSON.stringify(page) + ',' + JSON.stringify(url) + ')', true);
+      console.log('Verified HTML drop, preview, cancel, order, personal notes, duplicate detection and file picker.');
       assert.ok(confirmations > 0, 'Sync requires confirmation');
       const folder = path.join(cloud, 'Curio Sync');
       const snapshots = fs.readdirSync(folder).filter(name => /^device-[a-f0-9-]+\.json$/.test(name));
@@ -414,7 +510,7 @@ app.once('browser-window-created', (_event, win) => {
       const synced = materialize(validateSnapshot(JSON.parse(fs.readFileSync(path.join(folder, snapshots[0]), 'utf8'))));
       assert.ok(synced.items.find(item => item.url === url)?.favorite, 'Sync missed a new favorite');
       fs.rmSync(cloud, {recursive: true, force: true});
-      console.log('Electron passed collection filtering, private HTML/JSON sharing, folder sync and disconnect.');
+      console.log('Electron passed collection filtering, private HTML sharing, folder sync and disconnect.');
       console.log('Electron passed manual ordering, merged notes, edit dates, direct deletion and appearance changes.');
       console.log('Electron passed URL drops, save, edit, favorites and two external browser handoffs.');
       clearTimeout(timer);

@@ -3,6 +3,10 @@
   const textTypes = ['text/uri-list', 'text/x-moz-url', 'text/plain', 'text/html'];
   const maxSize = 64 * 1024;
 
+  function isPage(file) {
+    return /\.html?$/i.test(file.name);
+  }
+
   function isShortcut(file) {
     return /\.url$/i.test(file.name) && file.size <= maxSize;
   }
@@ -10,7 +14,7 @@
   // The drag data store hides content and file names until the drop event.
   function canAccept(dt) {
     if (!dt) return false;
-    if (dt.files?.length) return dt.files.length === 1 && isShortcut(dt.files[0]);
+    if (dt.files?.length) return dt.files.length === 1 && (isShortcut(dt.files[0]) || isPage(dt.files[0]));
     const types = Array.from(dt.types || []);
     if (types.some(type => textTypes.includes(type))) return true;
     return types.includes('Files') && !Array.from(dt.items || []).some(item => item.type?.startsWith('image/'));
@@ -91,5 +95,5 @@
     }
   }
 
-  root.CurioDrop = {canAccept, parseText, read};
+  root.CurioDrop = {canAccept, isPage, parseText, read};
 })(globalThis);

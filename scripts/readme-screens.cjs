@@ -56,13 +56,12 @@ demo.items.forEach((card, i) => {
 });
 fs.writeFileSync(path.join(profile, 'curio-library.json'), JSON.stringify(demo));
 fs.mkdirSync(output, {recursive: true});
-const share = format => globalThis.CurioShare.exportShare(format,
+const page = globalThis.CurioShare.exportShare('html',
   demo.items.filter(i => i.tags.includes('Short film')),
-  {title: 'Light after dusk', author:'Studio Finch', message:'For your curiosity.', why: true, notes: true, tags: true});
+  {title: 'Light after dusk', author:'Studio Finch', message:'For your curiosity.', notes: true, tags: true});
 const examplesDir = path.resolve(__dirname, '../docs/examples');
 fs.mkdirSync(examplesDir, {recursive: true});
-fs.writeFileSync(path.join(examplesDir, 'light-after-dusk.json'), JSON.stringify(JSON.parse(share('json')), null, 2) + '\n');
-fs.writeFileSync(path.join(examplesDir, 'light-after-dusk.html'), share('html').replace(/ +$/gm, '') + '\n');
+fs.writeFileSync(path.join(examplesDir, 'light-after-dusk.html'), page.replace(/ +$/gm, '') + '\n');
 
 async function photograph(web) {
   const run = code => web.executeJavaScript(code, true);
@@ -89,6 +88,7 @@ async function photograph(web) {
     })()`);
     assert.ok(clip.x >= 0 && clip.y >= 0);
     if (name === 'theme') assert.ok(clip.width > 440 && clip.height > 500);
+    else if (name === 'receive') assert.ok(clip.width > 400 && clip.height > 370);
     else if (name === 'about') assert.ok(clip.width > 380 && clip.height > 360);
     else assert.ok(clip.width > 800 && clip.height > 500);
     const {data} = await command('Page.captureScreenshot', {
@@ -179,6 +179,19 @@ async function photograph(web) {
   await click('#share-dialog input[name=tags]');
   assert.equal(await run('document.querySelectorAll("#share-preview article").length'), 2);
   await capture('sharing', '#share-dialog[open]');
+  await click('#share-close');
+  await run(`(async () => {
+    while (document.getElementById('share-dialog')) await new Promise(resolve => setTimeout(resolve, 30));
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([${JSON.stringify(page)}], 'Light after dusk.html', {type:'text/html'}));
+    document.querySelector('#app').dispatchEvent(new DragEvent('drop', {dataTransfer:transfer, bubbles:true, cancelable:true}));
+    for (let i=0; i<80 && !document.querySelector('#receive-add'); i++) {
+      await new Promise(resolve => setTimeout(resolve, 30));
+    }
+    if (!document.querySelector('#receive-add')) throw Error(document.querySelector('#toasts').textContent || 'Missing import preview');
+  })()`);
+  await capture('receive', '#small-dialog[open]');
+  await click('#receive-preview [data-small="close"]');
   web.debugger.detach();
 
   // Verify what a friend sees by reopening the actual file in an isolated

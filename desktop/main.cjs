@@ -82,19 +82,15 @@ function registerHandlers() {
     assertSender(event);
     return sharing.native(mainWindow, output);
   });
-  ipcMain.handle('curio:share-compose', (event, output) => {
-    assertSender(event);
-    return sharing.compose(mainWindow, output);
-  });
-  ipcMain.handle('curio:share', async (event, {format, content}) => {
+  ipcMain.handle('curio:share', async (event, {format, content, title}) => {
     assertSender(event);
     validateShareFile(format, content);
     const result = await dialog.showSaveDialog(mainWindow, {
-      title:'Save a copy to share', defaultPath:'Mimati-share.' + format,
-      filters:[{name:format === 'html' ? 'Web page' : 'Mimati collection', extensions:[format]}]
+      title:'Save a copy to share', defaultPath:globalThis.CurioModel.shareFilename(title),
+      filters:[{name:'Web page', extensions:['html']}]
     });
     if (result.canceled || !result.filePath) return {canceled:true};
-    if (path.extname(result.filePath).toLowerCase() !== '.' + format) throw Error('Unexpected file extension.');
+    if (path.extname(result.filePath).toLowerCase() !== '.html') throw Error('Unexpected file extension.');
     await fs.writeFile(result.filePath, content, {mode:0o600});
     return {canceled:false};
   });
@@ -200,7 +196,7 @@ else {
   app.whenReady().then(() => {
     const directory = app.getPath('userData');
     sharing = createSharing({
-      directory, platform:process.platform, ShareMenu, shell,
+      directory, platform:process.platform, ShareMenu,
       helper:app.isPackaged ? path.join(process.resourcesPath, 'MimatiShare.exe')
         : path.resolve(__dirname, '../windows-share/out/MimatiShare.exe')
     });

@@ -18,7 +18,6 @@
 
 using namespace winrt::Windows::ApplicationModel::DataTransfer;
 using winrt::Windows::Foundation::Metadata::ApiInformation;
-using winrt::Windows::Foundation::Uri;
 using winrt::Windows::Storage::StorageFile;
 using winrt::Windows::Storage::IStorageItem;
 using namespace std::literals;
@@ -54,39 +53,32 @@ std::wstring readInput() {
 }
 
 bool shareFile(std::filesystem::path const& path) {
+    auto const folder = path.parent_path();
+    auto const draft = folder.filename().native();
     return path.is_absolute() && path.root_name().native().size() == 2 &&
-        path.lexically_normal() == path &&
-        (path.filename() == L"Mimati-share.html" || path.filename() == L"Mimati-share.json");
+        path.lexically_normal() == path && path.extension() == L".html" &&
+        path.filename().native().find(L':') == std::wstring::npos &&
+        folder.parent_path().filename() == L"share-drafts" &&
+        draft.size() == 12 && draft.starts_with(L"draft-");
 }
 
 DataPackage makePackage(std::wstring_view mode, std::wstring const& value) {
+    std::filesystem::path path{value};
+    if (mode != L"--file" || !shareFile(path)) throw winrt::hresult_invalid_argument();
     DataPackage data;
-    data.Properties().Title(L"Shared from Mimati");
+    data.Properties().Title(path.stem().native());
     data.RequestedOperation(DataPackageOperation::Copy);
-    if (mode == L"--text") {
-        data.SetText(value);
-    } else if (mode == L"--url") {
-        if (value.size() > 16000 || (!value.starts_with(L"https://") && !value.starts_with(L"http://")))
-            throw winrt::hresult_invalid_argument();
-        Uri link{value};
-        if (link.Host().empty()) throw winrt::hresult_invalid_argument();
-        data.SetWebLink(link);
-        data.SetText(value);
-    } else if (mode == L"--file" && shareFile(value)) {
-        // Resolve the app-generated temporary file away from the UI apartment.
-        // The share request can then supply its data synchronously.
-        auto file = std::async(std::launch::async, [value] {
-            winrt::init_apartment(winrt::apartment_type::multi_threaded);
-            auto result = StorageFile::GetFileFromPathAsync(value).get();
-            winrt::uninit_apartment();
-            return result;
-        }).get();
-        auto items = winrt::single_threaded_vector<IStorageItem>();
-        items.Append(file.as<IStorageItem>());
-        data.SetStorageItems(items, true);
-    } else {
-        throw winrt::hresult_invalid_argument();
-    }
+    // Resolve the app-generated temporary file away from the UI apartment.
+    // The share request can then supply its data synchronously.
+    auto file = std::async(std::launch::async, [value] {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+        auto result = StorageFile::GetFileFromPathAsync(value).get();
+        winrt::uninit_apartment();
+        return result;
+    }).get();
+    auto items = winrt::single_threaded_vector<IStorageItem>();
+    items.Append(file.as<IStorageItem>());
+    data.SetStorageItems(items, true);
     return data;
 }
 
@@ -168,12 +160,12 @@ int present(HINSTANCE instance, DataPackage const& data) {
 
 int selfTest() {
     if (decode("Colibrí") != L"Colibrí") return 1;
-    if (!shareFile(L"C:\\Temp\\Mimati-share.html") || !shareFile(L"C:\\Temp\\Mimati-share.json") ||
-        shareFile(L"..\\Mimati-share.html") || shareFile(L"C:\\Temp\\other.html")) return 1;
-    auto text = makePackage(L"--text", L"Colibrí\nAmate").GetView();
-    auto link = makePackage(L"--url", L"https://example.org/").GetView();
-    if (!text.Contains(StandardDataFormats::Text()) || !link.Contains(StandardDataFormats::WebLink())) return 1;
-    try { makePackage(L"--url", L"file:///private"); }
+    if (!shareFile(L"C:\\Temp\\share-drafts\\draft-A1b2C3\\Colibrí y Amate.html") ||
+        shareFile(L"C:\\Temp\\share-drafts\\draft-A1b2C3\\Mimati-share.json") ||
+        shareFile(L"..\\share-drafts\\draft-A1b2C3\\Mimati-share.html") ||
+        shareFile(L"C:\\Temp\\share-drafts\\draft-A1b2C3\\..\\file.html") ||
+        shareFile(L"C:\\Temp\\other.html")) return 1;
+    try { makePackage(L"--text", L"Anything"); }
     catch (winrt::hresult_invalid_argument const&) { return 0; }
     return 1;
 }
@@ -187,7 +179,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR command, int) {
         winrt::uninit_apartment();
         return result;
     } catch (...) {
-        // The app offers its other share actions. Never log the private payload.
+        // The app offers Save a copy. Never log the private payload.
         return 1;
     }
 }

@@ -44,6 +44,18 @@ test('Firefox URL and title pairs retain a matching plain text title', async () 
   assert.equal(result.title, '');
 });
 
+test('a single shared page is accepted as a file and never falls through to the link editor', async () => {
+  for (const name of ['Boleros.html', 'Film.HTM', 'My saves.HTML']) {
+    const file = new File(['<!doctype html>'], name);
+    const dt = transfer({'text/uri-list':url}, [file]);
+    assert.ok(canAccept(dt));
+    assert.ok(CurioDrop.isPage(file));
+    assert.equal(await read(dt), null);
+    assert.equal(canAccept(transfer({}, [file, file])), false);
+  }
+  assert.equal(CurioDrop.isPage(new File([], 'Boleros.html.txt')), false);
+});
+
 test('Windows internet shortcuts use the URL from the correct section and ignore unrelated paths', async () => {
   const source = '\ufeff[Other]\r\nURL=https://wrong.example/\r\n[InternetShortcut]\r\nURL=' + url + '\r\nIconFile=ignored';
   for (const encoding of ['utf8', 'utf16le']) {

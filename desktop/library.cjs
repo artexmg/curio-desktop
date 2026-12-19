@@ -26,12 +26,18 @@ function validateLibrary(value) {
   if (value.items.length > 100000 || value.collections.length > 10000) throw new Error('This library is too large.');
   if (value.settings?.types !== undefined) globalThis.CurioModel.normalizeTypes(value.settings.types);
   const collectionIds = new Set();
+  const fingerprints = new Set();
   for (const collection of value.collections) {
     if (!collection || typeof collection.id !== 'string' || !collection.id || collectionIds.has(collection.id)) throw new Error('Collection IDs must be unique.');
     collectionIds.add(collection.id);
     assertString(collection.id, 'collection ID', 200);
     assertString(collection.name, 'collection name', 500);
     assertString(collection.color, 'collection color', 100);
+    if (collection.shared !== undefined) {
+      const { fingerprint } = globalThis.CurioModel.normalizeShared(collection.shared);
+      if (fingerprints.has(fingerprint)) throw new Error('Duplicate shared collection.');
+      fingerprints.add(fingerprint);
+    }
   }
   const itemIds = new Set();
   for (const item of value.items) {

@@ -22,7 +22,7 @@
   min-height: 0;
 }
 .share-options {
-  padding: 22px 24px;
+  padding: 16px 24px;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -49,7 +49,6 @@
   color: var(--ink);
 }
 .share-signature { margin-top: 14px; }
-.share-signature label small { color: var(--secondary); font-size: 11px; font-weight: 400; margin-left: auto; }
 #share-name-hint { display: block; margin: 5px 0 12px; line-height: 1.4; font-size: 12px; color: var(--secondary); }
 #share-message { display: block; line-height: 1.4; min-height: 48px; resize: vertical; }
 .share-options .share-all { margin: 20px 0 10px; }
@@ -74,9 +73,9 @@
 .share-list label + label { border-top: 1px solid var(--line); }
 .share-list label input { margin-top: 2px; }
 .share-list small { display: block; color: var(--secondary); margin-top: 4px; font-size: 12px; }
-.share-options p { color: var(--note-ink); font-size: 12px; line-height: 1.5; margin: 12px 0 20px; }
-.share-options fieldset { display: grid; padding: 12px 0 0; margin: 0; gap: 11px; border: 0; }
-.share-options #share-image-warning { margin-bottom: 0; }
+.share-options p { color: var(--note-ink); font-size: 12px; line-height: 1.5; margin: 10px 0 12px; }
+.share-options fieldset { display: flex; flex-wrap: wrap; padding: 10px 0 0; margin: 0 0 12px; gap: 9px 14px; border: 0; }
+.share-options #share-image-warning { margin: 0 0 12px; }
 .share-reader {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -109,6 +108,7 @@
   #share-preview { padding: 20px; }
   #share-dialog .dialog-top, #share-dialog .dialog-footer { padding: 12px 15px; }
   #share-dialog [data-format] { font-size: 12px; padding: 11px 9px; flex: 1; }
+  #share-send { flex: 1.2; }
   #share-status { flex-basis: 100%; max-width: none; }
 }
 .share-options .cover-options {
@@ -129,23 +129,5 @@
 #share-fetch[hidden] { display: none; }
 .share-options .share-all { margin-top: 13px; }
 .share-options p { margin: 9px 0 12px; }
-.share-options fieldset { grid-template-columns: 1fr 1fr; padding-top: 10px; }
-@media (max-width: 890px) {
-  .share-options fieldset { grid-template-columns: 1fr; }
-}
-#share-send { min-width:104px }
-#send-dialog { width:min(430px,calc(100vw - 30px)); max-height:92dvh; overflow:auto }
-#send-dialog::backdrop { background:#071f2366; backdrop-filter:blur(3px) }
-#send-dialog [data-dismiss] { font-size:24px }
-#send-dialog p { font-size:14px; color:var(--secondary); line-height:1.55; margin:12px 0 16px }
-#send-dialog .share-wide { width:100%; justify-content:center; gap:9px }
-#send-dialog small { display:block; margin:9px 0 14px; color:var(--muted); font-size:12px; line-height:1.45 }
-.send-actions { display:flex; gap:8px; flex-wrap:wrap }
-.send-actions button { flex:1 1 76px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; border:1px solid var(--line); color:var(--ink); background:var(--bg); border-radius:10px; font-size:13px; padding:14px 6px }
-.send-actions svg { color:var(--accent) }
-.send-actions button:enabled:hover { background:var(--hover) }
-.send-actions button:disabled { opacity:.55 }
-.send-file { border-top:1px solid var(--line); margin-top:20px; padding-top:18px }
-.send-file h3 { font:21px var(--serif); margin:0 }
-#send-dialog .send-file p { margin-top:6px }
-#send-feedback:not(:empty) { margin-top:15px; color:var(--secondary); font-size:13px; line-height:1.5 }
+#share-send { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 108px; }
+#share-dialog .dialog-footer button:disabled { opacity: .55; }

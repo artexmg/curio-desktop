@@ -8,7 +8,7 @@ function icon(name,cls=''){return `<svg class="icon ${cls}" viewBox="0 0 24 24" 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 let library, db, saveQueue=Promise.resolve(), current={view:'all',collection:'',type:'all',query:'',sort:MimatiOrder.sort(),tag:'',layout:CurioViews.read()}, draft, editorDirty=false, formBusy=false, libraryBusy=false;
 const desktop=window.curioDesktop;
-const appVersion = desktop?.version || '0.3.0';
+const appVersion = desktop?.version || '0.4.0';
 const about = document.querySelector('#about-dialog');
 about.querySelector('[data-theme-icon]').src = MimatiTheme.icon;
 const projectUrl = M.PROJECT_URL;
@@ -72,7 +72,8 @@ function render(){
  const heading=current.view==='favorites'?'The ones you love.':current.view==='archive'?'Kept for another day.':current.view==='collection'?collection?.name||'Collection':'A home for your curiosity.';
  const sub=current.view==='all'?'Good finds, bright ideas, and the reasons they matter.':current.view==='favorites'?'A little closer to hand.':current.view==='archive'?'Out of the way. Always here when you need them.':'A collection of things worth coming back to.';
  const sample=library.items.some(i=>i.demo)&&!library.settings.demoDismissed;
- app.innerHTML=`<aside class="sidebar"><a class="brand" href="#" aria-label="Mimati home"><img data-theme-icon src="${MimatiTheme.icon}" alt=""><span class="wordmark">m<span>i</span>mat<span>i</span></span></a><div class="workspace"><span class="workspace-mark">A</span><div>My collection<small>A little world of your own</small></div>${icon('chevron')}</div><nav class="primary-nav" aria-label="Library"><button data-view="all" class="nav-button ${current.view==='all'?'active':''}">${icon('grid')}<span>All saves</span><em>${active.length}</em></button><button data-view="favorites" class="nav-button ${current.view==='favorites'?'active':''}">${icon('star')}<span>Favorites</span><em>${active.filter(i=>i.favorite).length}</em></button><button data-action="rediscover" class="nav-button">${icon('shuffle')}<span>Rediscover</span></button><button data-view="archive" class="nav-button ${current.view==='archive'?'active':''}">${icon('archive')}<span>Archive</span></button></nav><div class="sidebar-heading">COLLECTIONS<button class="icon-button" data-action="new-collection" aria-label="New collection">${icon('plus')}</button></div><nav class="collection-nav" aria-label="Collections">${library.collections.map(c=>`<div class="collection-row ${current.view==='collection'&&current.collection===c.id?'active':''}"><button data-collection="${esc(c.id)}"><i style="--collection:${c.color}"></i><span>${esc(c.name)}</span><em>${active.filter(i=>i.collectionId===c.id).length}</em></button><button class="collection-more" data-edit-collection="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">${icon('dots')}</button></div>`).join('')}</nav><button class="new-collection" data-action="new-collection">${icon('plus')}New collection</button><div class="sidebar-bottom"><div class="little-note">Save the link.<br><em>Remember why.</em></div>${window.CurioSync?`<button class="sync-button" data-sync="show">${icon('sync')}<span>Sync devices<small data-sync-status></small></span></button>`:''}<button class="device-button" data-action="settings">${icon('settings')}<span>On this device<small>Backups & settings</small></span><i class="status-dot"></i></button></div></aside><div class="main-shell"><header class="topbar"><button class="icon-button mobile-menu" data-action="toggle-menu" aria-label="Toggle navigation">${icon('menu')}</button><div class="breadcrumb">Personal library <span>/</span> <b>${esc(current.view==='collection'?collection?.name:current.view==='favorites'?'Favorites':current.view==='archive'?'Archive':'All saves')}</b></div><div class="search-wrap">${icon('search')}<input id="search" type="search" placeholder="Find something you saved…" aria-label="Search your collection" value="${esc(current.query)}"><kbd>/</kbd></div><button class="primary-button add-save" data-action="add" title="Save a note, or drag a link anywhere onto your library">${icon('plus')}<span>Save something</span></button></header><main><section class="page-heading"><div class="eyebrow">YOUR VERY OWN CORNER OF THE INTERNET</div><div class="heading-row"><h1>${esc(heading)}</h1>${collection?`<button type="button" class="secondary-button share-collection" data-action="share-collection" ${items.length?'':'disabled'}>${icon('share')}<span>${collectionShareLabel(items.length)}</span></button>`:`<span class="saved-total">${active.length}<small>things worth keeping</small></span>`}</div><p>${esc(sub)}</p></section>${sample?`<div class="sample-banner"><span>${icon('sun')}A few examples to make yourself at home.</span><button data-action="start-fresh">Start my collection ${icon('arrow')}</button><button class="icon-button" data-action="dismiss-demo" aria-label="Dismiss examples banner">${icon('close')}</button></div>`:''}<div class="library-toolbar">${CurioTypes.filters()}<div class="view-tools"><select id="sort" aria-label="Sort saved items"><option value="manual" ${current.sort==='manual'?'selected':''}>Manual order</option><option value="updated" ${current.sort==='updated'?'selected':''}>Last edited</option><option value="newest" ${current.sort==='newest'?'selected':''}>Recently saved</option><option value="oldest" ${current.sort==='oldest'?'selected':''}>Oldest first</option><option value="title" ${current.sort==='title'?'selected':''}>Title A–Z</option></select>${CurioViews.controls()}</div></div><div id="collection-topics">${collectionTopics()}</div>${current.tag&&current.view!=='collection'?`<div class="active-filter">Tag: <b>${esc(current.tag)}</b><button data-action="clear-tag" aria-label="Clear tag filter">${icon('close')}</button></div>`:''}<div class="results-label">${resultsLabel(items.length)}</div><section id="cards" class="cards ${current.layout}-layout" aria-label="Saved items">${items.length?items.map(card).join(''):emptyState()}</section><footer class="page-footer"><span>Collected with intention.</span><span>${icon('link')} Drag a link here to create a note.</span></footer></main></div>`;
+ app.innerHTML=`<aside class="sidebar"><a class="brand" href="#" aria-label="Mimati home"><img data-theme-icon src="${MimatiTheme.icon}" alt=""><span class="wordmark">m<span>i</span>mat<span>i</span></span></a><div class="workspace"><span class="workspace-mark">A</span><div>My collection<small>A little world of your own</small></div>${icon('chevron')}</div><nav class="primary-nav" aria-label="Library"><button data-view="all" class="nav-button ${current.view==='all'?'active':''}">${icon('grid')}<span>All saves</span><em>${active.length}</em></button><button data-view="favorites" class="nav-button ${current.view==='favorites'?'active':''}">${icon('star')}<span>Favorites</span><em>${active.filter(i=>i.favorite).length}</em></button><button data-action="rediscover" class="nav-button">${icon('shuffle')}<span>Rediscover</span></button><button data-view="archive" class="nav-button ${current.view==='archive'?'active':''}">${icon('archive')}<span>Archive</span></button></nav><div class="sidebar-heading">COLLECTIONS<button class="icon-button" data-action="new-collection" aria-label="New collection">${icon('plus')}</button></div><nav class="collection-nav" aria-label="Collections">${library.collections.map(c=>`<div class="collection-row ${current.view==='collection'&&current.collection===c.id?'active':''}"><button data-collection="${esc(c.id)}"><i style="--collection:${c.color}"></i><span>${esc(c.name)}</span><em>${active.filter(i=>i.collectionId===c.id).length}</em></button><button class="collection-more" data-edit-collection="${esc(c.id)}" aria-label="Edit ${esc(c.name)}">${icon('dots')}</button></div>`).join('')}</nav><button class="new-collection" data-action="new-collection">${icon('plus')}New collection</button><div class="sidebar-bottom"><div class="little-note">Save the link.<br><em>Remember why.</em></div>${window.CurioSync?`<button class="sync-button" data-sync="show">${icon('sync')}<span>Sync devices<small data-sync-status></small></span></button>`:''}<button class="device-button" data-action="settings">${icon('settings')}<span>On this device<small>Backups & settings</small></span><i class="status-dot"></i></button></div></aside><div class="main-shell"><header class="topbar"><button class="icon-button mobile-menu" data-action="toggle-menu" aria-label="Toggle navigation">${icon('menu')}</button><div class="breadcrumb">Personal library <span>/</span> <b>${esc(current.view==='collection'?collection?.name:current.view==='favorites'?'Favorites':current.view==='archive'?'Archive':'All saves')}</b></div><div class="search-wrap">${icon('search')}<input id="search" type="search" placeholder="Find something you saved…" aria-label="Search your collection" value="${esc(current.query)}"><kbd>/</kbd></div><button class="primary-button add-save" data-action="add" title="Save a note, or drag a link anywhere onto your library">${icon('plus')}<span>Save something</span></button></header><main><section class="page-heading"><div class="eyebrow">YOUR VERY OWN CORNER OF THE INTERNET</div><div class="heading-row"><h1>${esc(heading)}</h1>${collection?`<button type="button" class="secondary-button share-collection" data-action="share-collection" ${items.length?'':'disabled'}>${icon('share')}<span>${collectionShareLabel(items.length)}</span></button>`:`<span class="saved-total">${active.length}<small>things worth keeping</small></span>`}</div>${collection?.shared && (collection.shared.author || collection.shared.message)
+   ? `<div class="collection-credit">${collectionCredit(collection.shared)}</div>` : `<p>${esc(sub)}</p>`}</section>${sample?`<div class="sample-banner"><span>${icon('sun')}A few examples to make yourself at home.</span><button data-action="start-fresh">Start my collection ${icon('arrow')}</button><button class="icon-button" data-action="dismiss-demo" aria-label="Dismiss examples banner">${icon('close')}</button></div>`:''}<div class="library-toolbar">${CurioTypes.filters()}<div class="view-tools"><select id="sort" aria-label="Sort saved items"><option value="manual" ${current.sort==='manual'?'selected':''}>Manual order</option><option value="updated" ${current.sort==='updated'?'selected':''}>Last edited</option><option value="newest" ${current.sort==='newest'?'selected':''}>Recently saved</option><option value="oldest" ${current.sort==='oldest'?'selected':''}>Oldest first</option><option value="title" ${current.sort==='title'?'selected':''}>Title A–Z</option></select>${CurioViews.controls()}</div></div><div id="collection-topics">${collectionTopics()}</div>${current.tag&&current.view!=='collection'?`<div class="active-filter">Tag: <b>${esc(current.tag)}</b><button data-action="clear-tag" aria-label="Clear tag filter">${icon('close')}</button></div>`:''}<div class="results-label">${resultsLabel(items.length)}</div><section id="cards" class="cards ${current.layout}-layout" aria-label="Saved items">${items.length?items.map(card).join(''):emptyState()}</section><footer class="page-footer"><span>Collected with intention.</span><span>${icon('link')} Drop a link or a Mimati page here.</span></footer></main></div>`;
  app.querySelector('#search').addEventListener('input',e=>{current.query=e.target.value;updateResults();});
  app.querySelector('#sort').addEventListener('change',e=>{current.sort=e.target.value;MimatiOrder.remember(current.sort);updateResults();});
  attachImageErrors(app);
@@ -209,7 +210,7 @@ function settings() {
     <div class="settings-stat">${icon('folder')}<span><b>${library.items.length} saves · ${library.collections.length} collections</b><small>Notes, tags, covers & image clippings included</small></span></div>
     <button class="settings-action" data-action="manage-types">${icon('edit')}<span>Manage types<small>Rename or add types · ${M.typeList(library).length} of ${M.TYPE_LIMIT} in use</small></span>${icon('chevron')}</button>
     <button class="settings-action" data-action="export">${icon('download')}<span>Export my collection<small>A complete, portable Mimati JSON backup</small></span>${icon('chevron')}</button>
-    <button class="settings-action" data-action="import">${icon('upload')}<span>Import a collection<small>Merge a Mimati or Curio backup, or browser bookmarks</small></span>${icon('chevron')}</button>
+    <button class="settings-action" data-action="import">${icon('upload')}<span>Import a collection<small>Mimati pages, JSON backups or browser bookmarks</small></span>${icon('chevron')}</button>
     ${window.CurioSync?`<button class="settings-action" data-sync="show">${icon('sync')}<span>Sync devices<small data-sync-status></small></span>${icon('chevron')}</button>`:''}
     ${window.CurioUpdates?`<button class="settings-action" data-update="show">${icon('download')}<span>${desktop?.platform === "win32" ? "Update notifications" : "Automatic updates"}<small data-update-status></small></span>${icon('chevron')}</button>`:''}
     <p class="settings-footnote">Import keeps existing links unchanged. ${desktop?'Open a collection and choose Share collection to send a copy to a friend.':'Clearing your browser storage removes this library. Device sync is available in the desktop app.'}</p>
@@ -222,9 +223,118 @@ function settings() {
 function download(data,name,type='application/json'){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 async function exportLibrary(){try{if(desktop){const res=await desktop.exportLibrary(library);if(res?.canceled)return;}else download(JSON.stringify(library,null,2),'Mimati-collection-'+new Date().toISOString().slice(0,10)+'.json');toast('Your complete collection has been exported.');}catch{toast('The export could not be completed. Please try again.',true);}}
 async function importLibrary(data){try{const merged=M.mergeLibraries(library,data);if(await commit(merged.library,`${merged.added} saves imported${merged.skipped?`; ${merged.skipped} existing links kept unchanged`:''}.${merged.remapped?` ${merged.remapped} assigned the default type.`:''}`)){small.close();}}catch(e){toast(e.message||'This file could not be imported.',true);}}
-function parseBookmarks(text){const doc=new DOMParser().parseFromString(text,'text/html');const items=[...doc.querySelectorAll('a[href]:not([data-curio-project])')].filter(a=>M.safeUrl(a.getAttribute('href'))).map(a=>({id:M.uid(),url:M.safeUrl(a.getAttribute('href')),title:a.textContent.trim(),createdAt:Date.now(),updatedAt:Date.now(),type:M.inferType(a.getAttribute('href')),tags:[],images:[]}));if(!items.length)throw Error('No web bookmarks were found in this HTML file.');return{version:1,collections:[],items,settings:{}};}
+function parseBookmarks(source) {
+ const doc = typeof source === 'string' ? MimatiPage.fragment(source) : source;
+ const items = [...doc.querySelectorAll('a[href]:not([data-curio-project])')]
+   .filter(a => M.safeUrl(a.getAttribute('href')))
+   .map(a => ({
+     id:M.uid(), url:M.safeUrl(a.getAttribute('href')), title:a.textContent.trim(),
+     createdAt:Date.now(), updatedAt:Date.now(), type:M.inferType(a.getAttribute('href')), tags:[], images:[]
+   }));
+ if (!items.length) throw Error('No web bookmarks were found in this HTML file.');
+ return {version:1, collections:[], items, settings:{}};
+}
+
+function collectionCredit({author, message}) {
+ return (author ? `<span class="received-author">Curated by <bdi>${esc(author)}</bdi></span>` : '') +
+   (message ? `<em class="received-message" dir="auto">${esc(message)}</em>` : '');
+}
+
+function showReceivedPage(shared, fingerprint) {
+ const {title, items} = shared;
+ const existing = library.collections.find(c => c.shared?.fingerprint === fingerprint);
+ const name = existing?.name || M.uniqueCollectionName(title, library.collections);
+ const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+ const counts = [plural(items.length, 'save'), plural(items.filter(i => i.notes.trim()).length, 'note'),
+   plural(items.reduce((total, card) => total + card.images.length, 0), 'image')];
+ const local = new Set(library.items.map(i => i.url));
+ const overlap = items.some(i => local.has(i.url));
+ const preview = items.slice(0, 3).map(card => {
+   const src = card.cover || 'assets/' + CurioShareArt.key(card) + '.svg';
+   return `<li><img src="${esc(src)}" alt=""><span><bdi>${esc(card.title)}</bdi>
+     <small>${esc(M.domain(card.url))}</small></span></li>`;
+ }).join('');
+ const hint = existing ? 'Already in your library. Your edits are safe.' :
+   overlap ? 'You already have some of these links. We’ll keep your notes and add separate copies here.' : '';
+ small.innerHTML = `<div class="small-dialog-content received" id="receive-preview">
+   <div class="received-label"><img src="${MimatiTheme.icon}" alt="" width="34" height="34">Shared collection</div>
+   <h2 dir="auto">${esc(title)}</h2>
+   ${collectionCredit(shared)}
+   <div class="received-counts">${counts.join(' · ')}</div>
+   <ol>${preview}</ol>
+   ${items.length > 3 ? `<small class="received-more">+ ${items.length - 3} more</small>` : ''}
+   ${name !== title ? `<p>${existing ? 'Saved' : 'Will be saved'} as <bdi>“${esc(name)}”</bdi></p>` : ''}
+   ${hint ? `<p>${hint}</p>` : ''}
+   <div class="dialog-actions">
+     <button class="secondary-button" data-small="close">Cancel</button>
+     <button class="primary-button" id="receive-add">${existing ? 'Open collection' : 'Add to my library'}</button>
+   </div>
+ </div>`;
+ const button = small.querySelector('#receive-add');
+ small.scrollTop = 0;
+ button.focus({preventScroll:true});
+ button.onclick = async () => {
+   if (libraryBusy || button.disabled) return;
+   button.disabled = true;
+   try {
+     const result = M.addSharedCollection(library, shared, fingerprint);
+     small.close();
+     if (!result.duplicate && !await commit(result.library, 'Collection added to your library.')) return;
+     current = {...current, view:'collection', collection:result.collection.id, sort:'manual', query:'', tag:'', type:'all'};
+     app.classList.remove('nav-open');
+     render();
+     app.querySelector('.collection-row.active')?.scrollIntoView({block:'nearest'});
+     window.scrollTo(0, 0);
+   } catch (error) {
+     small.close();
+     toast(error.message, true);
+   }
+ };
+}
+
+// Keep the modal open through file reading so sync cannot change the library
+// under the preview. Escape or Cancel discards the result, even for a slow read.
+async function receiveFile(file, dropped = false) {
+ const html = CurioDrop.isPage(file);
+ if (file.size > 250 * 1024 * 1024) return toast('Please choose a file smaller than 250 MB.', true);
+ small.innerHTML = '<div class="small-dialog-content" id="receive-wait"><h2>Reading your file…</h2>' +
+   '<div class="dialog-actions"><button class="secondary-button" data-small="close">Cancel</button></div></div>';
+ const wait = small.firstElementChild;
+ const pending = () => small.open && small.firstElementChild === wait;
+ small.addEventListener('close', () => {
+   if (!small.open && small.querySelector('#receive-wait, #receive-preview')) {
+     small.replaceChildren();
+     captureHash();
+   }
+ }, {once:true});
+ if (!small.open) small.showModal();
+ try {
+   const text = await file.text();
+   if (!pending()) return;
+   if (html) {
+     const doc = MimatiPage.fragment(text);
+     const page = MimatiPage.parse(doc);
+     if (page) {
+       const fingerprint = await MimatiPage.fingerprint(page);
+       if (pending()) showReceivedPage(page, fingerprint);
+       return;
+     }
+     if (dropped) throw Error('Drop a Mimati collection page here. For browser bookmarks, choose Import a collection.');
+     const bookmarks = parseBookmarks(doc);
+     small.close();
+     return importLibrary(bookmarks);
+   }
+   const backup = JSON.parse(text);
+   small.close();
+   return importLibrary(backup);
+ } catch (error) {
+   if (!pending()) return;
+   small.close();
+   toast(html && error.name === 'Error' ? error.message : 'Could not read this file. Choose a Mimati page, JSON backup or bookmarks HTML.', true);
+ }
+}
 async function captureHash() {
- if (libraryBusy || about.open || document.querySelector('#share-dialog[open]') ||
+ if (libraryBusy || about.open || small.querySelector('#receive-wait, #receive-preview') || document.querySelector('#share-dialog[open]') ||
      !library || !location.hash.startsWith('#capture=')) return;
  if (editor.open && editorDirty) {
    confirmDialog('Open the captured link?', 'Opening this link will discard your unsaved edits.',
@@ -278,6 +388,8 @@ document.addEventListener('dragover', event => {
   if (editor.open) {
     editor.dataset.linkTarget = editor.querySelector('#item-url').value.trim() ? 'notes' : 'url';
   } else {
+    linkHint.firstElementChild.textContent = dt.types.includes('Files')
+      ? 'Drop a Mimati page or link shortcut' : 'Drop a link to create a note';
     linkHint.hidden = false;
   }
   clearTimeout(hintTimer);
@@ -304,11 +416,18 @@ document.addEventListener('drop', async event => {
   event.stopPropagation();
   if (!canDropLink()) return;
 
+  if (files.length === 1 && CurioDrop.isPage(files[0])) {
+    if (editor.open) {
+      editor.querySelector('#save-status').textContent = 'Close this draft before adding a shared collection.';
+      return;
+    }
+    return receiveFile(files[0], true);
+  }
   const original = editor.open ? draft : null;
   const link = await CurioDrop.read(dt);
   if (!canDropLink() || original !== (editor.open ? draft : null)) return;
   if (!link) {
-    const message = 'Drop a single web link or a Windows .url shortcut.';
+    const message = 'Drop one Mimati page, web link or Windows .url shortcut.';
     if (editor.open) editor.querySelector('#save-status').textContent = message;
     else toast(message, true);
     return;
@@ -355,7 +474,7 @@ app.addEventListener('change', e => {
 });
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button, [data-item], a');if(!b||b.matches('a.card-link'))return;
- if(b.matches('a.brand')){e.preventDefault();current={...current,view:'all',collection:'',query:'',tag:'',type:'all'};render();return;}
+ if(b.matches('a.brand')){e.preventDefault();current={...current,sort:MimatiOrder.sort(),view:'all',collection:'',query:'',tag:'',type:'all'};render();return;}
  if(b.dataset.small==='close'){small.close();return;}
  if(b.dataset.action==='about'){showAbout();return;}
  if(b.dataset.editor){if(b.dataset.editor==='close')closeEditor();if(b.dataset.editor==='archive'){await saveDraft({preventDefault(){},target:editor.querySelector('form')},{archived:!draft.archived});}if(b.dataset.editor==='delete')requestDelete(draft.id,true);return;}
@@ -376,8 +495,13 @@ document.addEventListener('click',async e=>{
  if(b.dataset.tag){current.tag=b.dataset.tag;render();return;}
  if(b.dataset.editItem){openEditor(library.items.find(i=>i.id===b.dataset.editItem));return;}
  if(b.dataset.item){b.querySelector('a.card-link').click();return;}
- if(b.dataset.view){current.view=b.dataset.view;current.collection='';current.tag='';current.type='all';render();return;}
- if(b.dataset.collection){current.view='collection';current.collection=b.dataset.collection;current.tag='';current.type='all';render();return;}
+ if(b.dataset.view){current.sort=MimatiOrder.sort();current.view=b.dataset.view;current.collection='';current.tag='';current.type='all';render();return;}
+ if(b.dataset.collection){
+   const received = library.collections.find(c=>c.id===b.dataset.collection)?.shared;
+   current.sort = received ? 'manual' : MimatiOrder.sort();
+   if (received) current.query = '';
+   current.view='collection';current.collection=b.dataset.collection;current.tag='';current.type='all';render();return;
+ }
  if(b.dataset.editCollection){editCollection(b.dataset.editCollection);return;}
  if(b.dataset.type){current.type=b.dataset.type;render();return;}
  if(b.dataset.layout){CurioViews.change(b.dataset.layout);return;}
@@ -387,6 +511,10 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('keydown',e=>{if(libraryBusy||about.open||document.querySelector('#share-dialog[open]'))return;const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)||document.activeElement?.isContentEditable;if(e.key==='/'&&!typing&&!editor.open&&!small.open){e.preventDefault();document.querySelector('#search')?.focus();}if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&editor.open&&!small.open){e.preventDefault();editor.querySelector('form').requestSubmit();}if(!typing&&!editor.open&&!small.open&&e.key.toLowerCase()==='n'){e.preventDefault();openEditor();}});
 editor.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});editor.addEventListener('paste',e=>{const files=[...(e.clipboardData?.items||[])].filter(i=>i.kind==='file'&&i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(files.length){e.preventDefault();addImages(files);}});
-document.querySelector('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;e.target.value='';if(file.size>250*1024*1024){toast('Please use a backup smaller than 250 MB.',true);return;}try{const text=await file.text();await importLibrary(file.name.toLowerCase().endsWith('.html')?parseBookmarks(text):JSON.parse(text));}catch(err){toast('Could not import this file. Choose a valid Mimati JSON backup or bookmarks HTML.',true);}});
+document.querySelector('#import-file').addEventListener('change', event => {
+ const file = event.target.files[0];
+ event.target.value = '';
+ if (file) void receiveFile(file);
+});
 window.addEventListener('hashchange',captureHash);window.addEventListener('beforeunload',e=>{if(libraryBusy || formBusy || (editor.open && editorDirty)){e.preventDefault();e.returnValue='';}});
 (async()=>{try{const stored=await readLibrary();library=stored?M.normalizeLibrary(stored):M.createDemo();if(!stored)await writeLibrary(library);render();window.CurioSync?.start();captureHash();}catch(e){app.innerHTML=`<div class="load-error"><img data-theme-icon src="${MimatiTheme.icon}" alt="Mimati"><h1>Your collection could not be opened.</h1><p>We haven’t replaced or changed your saved data. Check available storage, then reload.</p><button class="primary-button" id="reload">Try again</button></div>`;document.querySelector('#reload').onclick=()=>location.reload();console.error(e);}})();
