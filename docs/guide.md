@@ -17,6 +17,8 @@ Curio opens with six examples. **Start my collection** removes untouched example
 
 Choose **On this device → About Curio** to check your version, see the Artlabs credit and open the [official GitHub repository](https://github.com/artexmg/curio-desktop), this guide or the latest release. On Mac, you can also choose **Curio → About Curio**. On Windows, press **Alt** to show the menu bar, then choose **Help → About Curio**.
 
+![About Curio with the Artlabs credit, version and links to GitHub, the guide and the latest release.](images/about.png)
+
 ## Save a link
 
 Drag a link, a selected web address or a Windows `.url` shortcut onto the collection where you want to keep it. Alternatively, choose **Save something** and paste the URL. Curio opens a draft for review. If you drop a link you have already saved, Curio opens the existing card.
@@ -78,6 +80,8 @@ Curio uses built-in illustrations for missing or blocked images and when the 32 
 - **Save Curio JSON** creates a collection your friend can add through **On this device → Import a collection**. Curio skips links already in the receiving library.
 
 Send the saved file yourself. Your later edits stay in your library. To share a revised version, send another copy.
+
+[See an example page with a personal message and the GitHub link](images/reader.png)
 
 ## Sync devices
 
