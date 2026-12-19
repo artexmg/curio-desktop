@@ -23,7 +23,9 @@ Choose **On this device → About Mimati** to check your version, see the Artlab
 
 Open **On this device → Theme**. Choose **Colibrí** for teal and mint, or [**Amate**](images/amate.png) for terracotta and cream. The library, editor and hummingbird icon change immediately. The Dock, Windows app icon and browser clippers always use Colibrí.
 
-Each computer remembers its own choice. An HTML export keeps the theme you used to create it, even when opened offline. Switching themes leaves earlier pages, synced collections and JSON backups unchanged.
+Under **Appearance**, choose **Light**, **Dark** or **System**. Both themes support all three choices. Light is the default. System follows your computer, including changes while Mimati is open.
+
+Each computer remembers its own choice. The reader preview and exported HTML use the light version of your theme, even when opened offline. Switching themes leaves earlier pages, synced collections and JSON backups unchanged.
 
 ![The two theme options with Amate selected](images/theme.png)
 
@@ -32,7 +34,7 @@ Each computer remembers its own choice. An HTML export keeps the theme you used 
 Drag a link, a selected web address or a Windows `.url` shortcut onto the collection where you want to keep it. Alternatively, choose **Save something** and paste the URL. Mimati opens a draft for review. If you drop a link you have already saved, Mimati opens the existing card.
 
 - **Get details** asks the destination site for a title and cover. If the site blocks previews, enter a title and add a cover yourself.
-- **Why I saved this** is the short reminder shown on the card. Use **My notes** for longer thoughts, timestamps or extra links. Both are optional.
+- **Notes** holds your reason for saving the link, ideas, timestamps and extra links. Earlier saves show both old fields in order, separated by a blank line. Use the first few lines for a reminder you want to see on the card.
 - **Image clippings** accepts a pasted screenshot or an image you drop or select. The cover is separate.
 - Choose a collection, add comma-separated tags and select **Save to my collection**.
 
@@ -55,6 +57,18 @@ Use the four buttons next to the sort menu to change views. Mimati remembers you
 
 Search matches words across titles, links, descriptions, tags, reasons and notes. Tag counts inside a collection reflect the active search and type. You’ll see up to twelve tag filters in **Small thumbnails** and **Text only**, and six in the other views. Use the menu for more, or **All tags** to clear the tag filter. Select a **+** count on a card to expand its remaining tags.
 
+## Arrange and remove saves
+
+Choose **Manual order** from the sort menu beside the four view buttons. Drag the six-dot grip to another card, or click the grip and enter a position. With the grip focused, use the arrow keys to move one place, or **Home** and **End** to go to the first or last position.
+
+There is one manual order on this device across all four layouts. Moving a card in a collection or filtered view keeps hidden cards in their slots. New arrivals appear first. Switching to another sort and back restores your positions. Your other computer can have a different order.
+
+![Dark Colibrí with drag grips and last-edited dates](images/dark.png)
+
+Each card shows its latest edit date. Hover over it for the time or choose **Edit** to see the original save and last edit together. Sort by **Last edited** to put recent changes first. Reordering or starring a card leaves its edit date alone.
+
+To delete directly, click the trash icon beside **Edit**. Check the displayed title before you confirm. Deletion removes the whole save, including notes and clippings, and syncs to connected devices. Use **Archive** in the editor to keep the card for later.
+
 ## Make the types your own
 
 Choose **Types** beside the filters or **Manage types** when editing a card. Mimati starts with seven types. Choose **Add type**, enter a name like *Podcast*, and select **Save types**. You can have up to eight types. Choose one in the card editor to override the automatic suggestion. When you save something while a type filter is active, Mimati starts the draft with that type.
@@ -76,9 +90,9 @@ Renaming a type changes its label everywhere. Removing one moves its cards to th
 
 Choose **Share** on one card, **Share collection** in a collection, or **Share results** after filtering. Review the checked cards, give the copy a title and inspect the reader preview.
 
-For an HTML page, enter a name or nickname under **Curated by**. Add a **Personal message** such as *For your curiosity.* Both appear just below the title in the preview. Mimati remembers the last name you used for an HTML export on this device. Clear the name and save an HTML page to forget it. Messages start blank each time. Neither field goes into a Mimati JSON file.
+For an HTML page, enter a name or nickname under **Curated by**. Add a **Personal message** such as *For your curiosity.* Both appear just below the title in the preview. Mimati remembers the last name you used with **Save HTML page** on this device. Clear the name and save an HTML page to forget it. Messages start blank each time. Neither field goes into a Mimati JSON file.
 
-**Card titles and full URLs always go with the file.** Check for private addresses and access codes. Reasons, notes, tags and image clippings are opt-in.
+**Card titles and full URLs always go with the file.** Check for private addresses and access codes. Notes, tags and image clippings are opt-in. **Notes** includes both parts of an older save.
 
 **HTML cover previews** starts on. It embeds a thumbnail of each card cover, including covers you uploaded. Uncheck it for a text-only layout. Mimati may retrieve a linked cover from its image host. To request missing images from the selected sites, choose **Find website previews** in the desktop app. Review the result before saving. The lookup leaves your original library unchanged.
 
@@ -87,7 +101,17 @@ Mimati uses built-in illustrations for missing or blocked images and when the 32
 - **Save HTML page** creates a standalone page with no scripts. Your friend can read it offline. **Get Mimati on GitHub** at the bottom opens the official repository with Mac and Windows downloads. Export an older page again to include this link.
 - **Save Mimati JSON** creates a collection your friend can add through **On this device → Import a collection**. Mimati skips links already in the receiving library.
 
-Send the saved file yourself. Your later edits stay in your library. To share a revised version, send another copy.
+### Send directly from Mimati
+
+Choose **Share…** at the bottom of the preview. Select how much to share.
+
+- **Share link…** or **Share links…** opens the Mac or Windows share menu with only the selected URLs. Choose Messages or another installed app where available. You choose the recipient and decide when to send.
+- **WhatsApp** and **Mail** open a draft in the corresponding app on your computer. If an app is missing or the list is too long, use **Copy links** and paste them into your message.
+- **HTML page** and **Mimati JSON** open the system menu with a file using your selections above. Some apps only accept links or certain file types. If your preferred app is missing, save the file and attach it yourself.
+
+[See the desktop sharing options](images/send.png)
+
+The browser preview offers system sharing where the browser supports it. Your later edits stay in your library. To share a revised version, send another copy.
 
 [See an example page with a personal message and the GitHub link](images/reader.png)
 

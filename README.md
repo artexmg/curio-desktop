@@ -19,7 +19,9 @@
 
 ![Mimati’s card grid with illustrated covers for a film project, a programming toolkit, a recipe, guitar lessons, an archive and Blender.](docs/images/library.png)
 
-Choose **On this device → Theme** to switch between **Colibrí** (teal and mint, shown above) and [**Amate**](docs/images/amate.png) (clay and cream). HTML pages you share keep the colors you chose.
+Choose **On this device → Theme** to switch between **Colibrí** (teal and mint, shown above) and [**Amate**](docs/images/amate.png) (clay and cream). Under **Appearance**, select **Light**, [**Dark**](docs/images/dark.png) or **System**. HTML pages keep the chosen theme in its light colors.
+
+Choose **Manual order** in the sort menu to drag cards by their six-dot grips. Click a grip to enter a position. Choose **Last edited** to find a note you just changed.
 
 Open a card to visit the original in your browser. Choose **Edit** to read your notes. If you feel like browsing, **Rediscover** picks a card at random.
 
@@ -35,7 +37,7 @@ Imagine the final shot of a film. The street has gone blue, but one kitchen wind
 
 ### 1. Write down the idea
 
-Drag a link from your browser into Mimati. Put the idea in **Why I saved this** so you can see it on the card. Use **My notes** for what to try next, and paste a still from the scene alongside it.
+Drag a link from your browser into Mimati. Write the idea and what you want to try next in **Notes**. The opening lines appear on your card. Paste a still from the scene alongside it.
 
 <p align="center">
   <img src="docs/images/editor.png" width="590" alt="A DaVinci Resolve card with a reminder about the first five minutes after sunset and a note to try a cool blue grade while keeping the kitchen window warm.">
@@ -49,7 +51,7 @@ Give the Resolve and Blender cards the same **Short film** tag. Each can carry a
 
 ### 3. Send the idea to a friend
 
-Choose **Share results** and name the selection *Light after dusk*. Save an **HTML page** your friend can open in a browser or a **Mimati JSON file** they can import.
+Choose **Share results** and name the selection *Light after dusk*. Click **Share…** to open the [sharing options](docs/images/send.png). Send just the links through your computer’s share menu, WhatsApp or Mail. You can also share or save an **HTML page** for a browser or a **Mimati JSON file** your friend can import.
 
 Your friend can read the page offline. If they want a library of their own, **Get Mimati on GitHub** at the bottom brings them here for downloads.
 

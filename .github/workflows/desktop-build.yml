@@ -1,9 +1,6 @@
 name: Desktop builds
 on:
   workflow_dispatch:
-  push:
-    branches: ['feature/mimati-library-tools']
-    paths: ['windows-share/**', 'package.json', '.github/workflows/desktop-build.yml']
 jobs:
   build:
     strategy:

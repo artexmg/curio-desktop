@@ -32,7 +32,7 @@ npm run check
 npm run test:desktop
 ```
 
-The Electron test requires a graphical desktop. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises all four views, type creation, link drops, editing, favorites, HTML attribution, JSON privacy, tag filtering, folder sync and disconnect. It also checks the About menu, the shared page's GitHub link and bookmark imports.
+The Electron test requires a graphical desktop. It verifies manual ordering, date updates, old notes, deletion and appearance preferences. It intercepts Mail and WhatsApp drafts before they leave Electron. It uses an isolated profile, intercepts native pickers and records browser handoffs. It exercises all four views, type creation, link drops, editing, favorites, HTML attribution, JSON privacy, tag filtering, folder sync and disconnect. It also checks the About menu, the shared page's GitHub link and bookmark imports.
 
 ### Regenerate the walkthrough
 
@@ -54,7 +54,7 @@ After editing the primary SVG, run `node scripts/build-icons.cjs` with Inkscape 
 
 A version 1 export contains `collections`, `items` and `settings`. Cards can retain URLs, titles, descriptions, reasons, notes, tags, collection membership, favorite and archive flags, timestamps, covers and embedded clippings. A share file deliberately includes fewer fields. Import validates and merges records. The main process serializes saves, writes a temporary file before replacing the active library, and drains pending local writes on quit.
 
-Customized libraries include an ordered `settings.types` array of up to eight ID and label pairs. Built-in IDs support URL inference. The required `other` ID handles unmatched items. Sync stores an optional type list with a logical counter and device ID for deterministic ties. Clients through 0.1.7 reject this extra field. The theme, selected layout and HTML author are local preferences, independent of library backups and folder sync.
+Customized libraries include an ordered `settings.types` array of up to eight ID and label pairs. Built-in IDs support URL inference. The required `other` ID handles unmatched items. Sync stores an optional type list with a logical counter and device ID for deterministic ties. Clients through 0.1.7 reject this extra field. Appearance, theme, layout, sort mode, manual order and HTML author are device preferences. The manual order contains only item IDs. It never changes backup or sync data. The editor displays earlier `why` and `notes` fields together. Editing that text stores one `notes` value and clears `why`. Unrelated edits preserve both original fields.
 
 Mimati keeps the Curio app ID, library and session paths, existing sync folder, Windows executable, release asset names and capture scheme for compatibility. The packaged app registers the following protocol on first launch.
 
@@ -74,6 +74,10 @@ Run the appropriate commands on the target operating system.
 | --- | --- | --- |
 | Apple silicon | `npm run desktop:mac:installer` | `npm run desktop:mac` |
 | Windows x64 | ZIP only | `npm run desktop:windows` |
+
+Windows builds need the Visual Studio **Desktop development with C++** workload and Windows SDK. Run `node windows-share/build.cjs` once for a source run on Windows. The ZIP build runs that command automatically, including a self-test. It packages the helper as `resources/MimatiShare.exe`.
+
+The Mac share menu uses Electron’s ShareMenu. Windows uses a short-lived WinRT helper. Only the sharing mode goes on its command line. The payload travels over standard input. Both receive generated file paths for HTML or JSON. Mimati removes its temporary attachment copies five minutes after the picker closes, at shutdown or on the next launch. Message shortcuts receive selected URLs only. Verify the installed target apps manually with a disposable link before sending personal data.
 
 Builds appear under `release/`. Keep the complete extracted Windows folder together. On Mac, move Mimati.app to Applications. The [Desktop builds workflow](../.github/workflows/desktop-build.yml) can also build ZIPs manually without publishing a release.
 
