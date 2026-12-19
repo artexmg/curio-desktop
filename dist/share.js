@@ -294,7 +294,16 @@
           </div>
         </div>
         <div class="share-reader">
-          <div class="share-preview-bar">Reader preview
+          <div class="share-preview-bar">
+            <div id="share-drag" hidden>
+              <svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20" fill="currentColor">
+                <circle cx="5" cy="4" r="1.65"/><circle cx="11" cy="4" r="1.65"/>
+                <circle cx="5" cy="10" r="1.65"/><circle cx="11" cy="10" r="1.65"/>
+                <circle cx="5" cy="16" r="1.65"/><circle cx="11" cy="16" r="1.65"/>
+              </svg>
+              <strong>Drag to share</strong><span></span>
+            </div>
+            <span id="share-reader-label">Reader preview</span>
             <div id="share-pages" hidden>
               <button class="icon-button" data-page="-1" aria-label="Previous preview page">←</button>
               <span></span>
@@ -307,6 +316,10 @@
       <div class="dialog-footer">
         <span id="share-status" role="status"></span>
         <button class="secondary-button" data-format="html">Save a copy</button>
+        <button class="secondary-button" id="share-email">
+          <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4.5" width="20" height="15" rx="2.5"/><path d="m3 6 9 7 9-7"/></svg>
+          Email
+        </button>
         <button class="primary-button" id="share-send">
           <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M6 10H4v11h16V10h-2"/></svg>
           Share…
@@ -330,14 +343,33 @@
       author: author.value, message: message.value,
       ...Object.fromEntries(Object.keys(fields).map(name => [name, find('input[name=' + name + ']').checked]))
     });
+    const delivery = root.MimatiDelivery.attach({
+      dialog,
+      file() {
+        const config = options();
+        return {format:'html', title:cleanTitle(config.title), content:exportShare('html', chosen, config)};
+      },
+      mail() {
+        const config = options();
+        const data = selection(chosen.slice(0, 3), config);
+        return {
+          title:data.title, total:chosen.length, theme:document.documentElement.dataset.theme,
+          author:cleanAuthor(config.author), message:config.message,
+          items:data.items.map(({url, title, notes, tags}) => ({url, title, notes, tags}))
+        };
+      },
+      remember:() => rememberAuthor(author.value),
+      save:() => save(chosen, options())
+    });
 
-    function update(keepScroll = false) {
+    function update(keepScroll = false, pageOnly = false) {
       const count = chosen.length;
       all.checked = count > 0 && count === cards.length;
       all.indeterminate = count > 0 && count < cards.length;
       all.disabled = !cards.length;
       find('#share-count').textContent = count + ' of ' + cards.length + ' selected';
       copy.disabled = send.disabled = !count || !!job;
+      if (!pageOnly) delivery.refresh(!copy.disabled);
       const config = options();
       find('#share-image-warning').hidden = !config.images;
       status.textContent = job ? 'Preparing your page…'
@@ -368,6 +400,7 @@
       } catch {
         preview.textContent = 'Check the selected web links.';
         copy.disabled = send.disabled = true;
+        delivery.refresh(false);
       }
     }
 
@@ -438,10 +471,12 @@
       else if (event.target.type === 'checkbox') update();
     });
     find('#share-title').oninput = () => {
+      delivery.refresh(!copy.disabled);
       const heading = preview.querySelector('h1');
       if (heading) heading.textContent = cleanTitle(find('#share-title').value);
     };
     author.oninput = message.oninput = () => {
+      delivery.refresh(!copy.disabled);
       // Leave the preview images in place while the sender types.
       const credit = preview.querySelector('.signature');
       if (credit) credit.innerHTML = signature(options());
@@ -450,7 +485,7 @@
       const button = event.target.closest('button[data-page]');
       if (!button) return;
       offset += Number(button.dataset.page) * pageSize;
-      update();
+      update(false, true);
     };
     async function deliver(button) {
       if (busy || job || !chosen.length || button.disabled) return;
@@ -483,7 +518,7 @@
     dialog.onkeydown = event => event.stopPropagation();
     dialog.oncancel = event => { if (busy) event.preventDefault(); };
     find('#share-close').onclick = () => dialog.close();
-    dialog.onclose = () => { job = null; previews.clear(); dialog.remove(); };
+    dialog.onclose = () => { job = null; delivery.dispose(); previews.clear(); dialog.remove(); };
     document.body.append(dialog);
     select();
     dialog.showModal();

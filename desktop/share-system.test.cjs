@@ -4,6 +4,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {EventEmitter} = require('node:events');
 const {PassThrough} = require('node:stream');
+const {setTimeout:delay} = require('node:timers/promises');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
@@ -12,6 +13,8 @@ const {createSharing, validateShareFile} = require('./share-system.cjs');
 const win = {isDestroyed: () => false};
 const page = '<!doctype html><title>Selected collection</title>';
 const json = '{"version":1,"collections":[],"items":[]}';
+const dragIcon = {isEmpty: () => false};
+const output = {format:'html', content:page, title:'Boleros'};
 
 async function fixture(t, options = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'mimati-handoff-'));
@@ -143,4 +146,123 @@ test('failed Windows starts clean private copies immediately and never include s
   await assert.rejects(fs.stat(launches[0].payload), {code:'ENOENT'});
   const missing = await fixture(t, {platform:'win32', helper:path.join(launches[0].payload, 'unavailable.exe')});
   await assert.rejects(missing.share.native(win, {format:'html', content:page}), /Sharing is unavailable/);
+});
+
+function dragWindow() {
+  const window = new EventEmitter();
+  window.isDestroyed = () => false;
+  window.drops = [];
+  window.webContents = {startDrag:item => window.drops.push(item)};
+  return window;
+}
+
+test('dragging hands off only the reviewed HTML in a private folder, synchronously and repeatedly', async t => {
+  const {share, directory} = await fixture(t, {dragIcon});
+  const owner = dragWindow(), other = dragWindow();
+  const token = await share.prepareDrag(owner, {...output, title:'../Boleros', file:'secret.txt'});
+  assert.equal(typeof token, 'string');
+  assert.doesNotMatch(token, /[/\\]|Boleros|secret/);
+  assert.equal(share.startDrag(other, token), false);
+  assert.equal(share.cancelDrag(other, token), false);
+  assert.equal(share.startDrag(owner, 'secret.txt'), false);
+  assert.equal(share.startDrag(owner, {file:'secret.txt'}), false);
+  assert.deepEqual(owner.drops, []);
+  assert.equal(share.startDrag(owner, token), true);
+  assert.equal(share.startDrag(owner, token), true);
+  const [{file}] = owner.drops;
+  assert.deepEqual(owner.drops, [{file, icon:dragIcon}, {file, icon:dragIcon}]);
+  assert.equal(path.dirname(path.dirname(file)), path.join(directory, 'share-drafts'));
+  assert.equal(path.basename(file), 'Boleros.html');
+  assert.equal(await fs.readFile(file,'utf8'), page);
+  const next = await share.prepareDrag(owner, {...output, content:page + '<p>Edited</p>'});
+  assert.notEqual(next, token);
+  assert.equal(share.startDrag(owner, token), false);
+  assert.equal(share.cancelDrag(owner, token), false);
+  assert.equal(share.startDrag(owner, next), true);
+  assert.notEqual(owner.drops.at(-1).file, file);
+  assert.equal(await fs.readFile(file,'utf8'), page);
+  assert.equal(share.cancelDrag(owner, next), true);
+  assert.equal(share.startDrag(owner, next), false);
+  assert.equal(await fs.readFile(owner.drops.at(-1).file, 'utf8'), page + '<p>Edited</p>');
+  assert.equal(owner.listenerCount('closed'), 0);
+});
+
+test('overlapping drag preparations cannot revive an earlier selection or leak writes after quit', async t => {
+  const {share, directory} = await fixture(t, {dragIcon, platform:'win32'});
+  const owner = dragWindow();
+  const older = share.prepareDrag(owner, output);
+  const latest = share.prepareDrag(owner, {...output, title:'New choice'});
+  await assert.rejects(older);
+  const token = await latest;
+  assert.equal(share.startDrag(owner, token), true);
+  assert.equal(path.basename(owner.drops[0].file), 'New choice.html');
+  await assert.rejects(share.prepareDrag(owner, {format:'json', content:json}));
+  assert.equal(share.startDrag(owner, token), false);
+  const preparing = share.prepareDrag(owner, output);
+  await Promise.all([assert.rejects(preparing), share.dispose()]);
+  assert.deepEqual(await fs.readdir(path.join(directory, 'share-drafts')), []);
+  await assert.rejects(share.prepareDrag(owner, output));
+  assert.equal(owner.listenerCount('closed'), 0);
+});
+
+test('canceled, closed, expired or failed drags invalidate tokens and remove unused pages', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const {share, directory} = await fixture(t, {dragIcon});
+  const owner = dragWindow();
+  const canceled = await share.prepareDrag(owner, output);
+  assert.equal(share.cancelDrag(owner, canceled), true);
+  assert.equal(share.startDrag(owner, canceled), false);
+  const closed = await share.prepareDrag(owner, output);
+  owner.emit('closed');
+  assert.equal(share.startDrag(owner, closed), false);
+  const token = await share.prepareDrag(owner, output);
+  t.mock.timers.tick(4 * 60 * 1000);
+  assert.equal(share.startDrag(owner, token), true);
+  t.mock.timers.tick(2 * 60 * 1000);
+  assert.equal(share.startDrag(owner, token), true);
+  t.mock.timers.tick(5 * 60 * 1000);
+  assert.equal(share.startDrag(owner, token), false);
+  const failed = await share.prepareDrag(owner, output);
+  owner.webContents.startDrag = () => { throw Error('OS rejected this item'); };
+  assert.equal(share.startDrag(owner, failed), false);
+  assert.equal(share.cancelDrag(owner, failed), false);
+  assert.equal(owner.listenerCount('closed'), 0);
+  const drafts = path.join(directory, 'share-drafts');
+  for (let i = 0; i < 100 && (await fs.readdir(drafts)).length; i++) await delay(10);
+  assert.deepEqual(await fs.readdir(drafts), []);
+});
+
+test('mail uses its own temporary HTML while a picker and a drag are active', async t => {
+  const {share, menus, directory} = await fixture(t, {dragIcon});
+  const owner = dragWindow();
+  const token = await share.prepareDrag(owner, output);
+  await share.native(win, output);
+  let email;
+  const result = await share.withAttachment(win, output, async file => {
+    email = file;
+    assert.equal(path.basename(file), 'Boleros.html');
+    assert.equal(path.dirname(path.dirname(file)), path.join(directory, 'share-drafts'));
+    assert.equal(await fs.readFile(file, 'utf8'), page);
+    return {opened:true};
+  });
+  assert.deepEqual(result, {opened:true});
+  assert.equal(share.startDrag(owner, token), true);
+  assert.equal(new Set([email, menus[0].item.filePaths[0], owner.drops[0].file]).size, 3);
+  assert.equal(await fs.readFile(email, 'utf8'), page);
+  await share.dispose();
+  assert.deepEqual(await fs.readdir(path.join(directory, 'share-drafts')), []);
+});
+
+test('mail validates input, removes failed drafts and hides local paths from errors', async t => {
+  const {share, directory} = await fixture(t);
+  let called = false;
+  await assert.rejects(share.withAttachment(win, {format:'json', content:json}, () => { called = true; }));
+  assert.equal(called, false);
+  let failed;
+  await assert.rejects(share.withAttachment(win, output, file => {
+    failed = file;
+    throw Error('Failed opening ' + file);
+  }), error => !error.message.includes(directory));
+  assert.ok(failed);
+  await assert.rejects(fs.stat(failed), {code:'ENOENT'});
 });

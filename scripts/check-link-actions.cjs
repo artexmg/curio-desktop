@@ -1,22 +1,35 @@
 'use strict';
-// Launch the actual app on a disposable Electron profile. Record the URL at
-// the OS handoff so tests never launch the runner's default browser.
-const {app, BrowserWindow, dialog, shell, Menu} = require('electron');
+// Launch the actual app on a disposable Electron profile. Record OS handoffs
+// without opening external apps, starting a system drag or changing the clipboard.
+const {app, BrowserWindow, clipboard, dialog, shell, Menu} = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const {validateSnapshot, materialize} = require('../desktop/sync-merge.cjs');
-const nativePages = [];
-require('../desktop/share-system.cjs').createSharing = () => ({
+const nativePages = [], draggedPages = [], drafts = [], copies = [];
+const sharing = require('../desktop/share-system.cjs');
+const {createSharing} = sharing;
+sharing.createSharing = options => ({
+  ...createSharing(options),
   async native(_window, output) {
     nativePages.push(output);
     return {opened:true};
-  },
-  async dispose() {}
+  }
 });
+clipboard.write = ({html, text}) => { copies.push({html, text}); };
+require('../desktop/mail.cjs').createMailer = () => async (file, preview) => {
+  drafts.push({page:readAttachment(file), preview});
+  if (drafts.length === 2) throw Error('Mail client unavailable');
+  return {opened:true};
+};
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-links-'));
 const cloud = fs.mkdtempSync(path.join(os.tmpdir(), 'curio-cloud-'));
+function readAttachment(file) {
+  assert.equal(path.extname(file), '.html');
+  assert.equal(path.dirname(path.dirname(file)), path.join(profile, 'share-drafts'));
+  return fs.readFileSync(file, 'utf8');
+}
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 const opened = [];
@@ -260,6 +273,36 @@ async function exerciseLibrary(visuals, repo) {
     await until(() => !el('#share-dialog').inert, 'Share export did not finish');
     await closeShare();
   };
+  const dragReady = () => el('#share-drag')?.draggable && el('#share-preview')?.draggable;
+  const dragFile = selector => {
+    const handle = el(selector);
+    check(handle.draggable && !handle.hidden, 'Missing file handle ' + selector);
+    const event = new DragEvent('dragstart', {dataTransfer:new DataTransfer(), bubbles:true, cancelable:true});
+    check(!handle.dispatchEvent(event), 'Native file drag left the browser drag active');
+  };
+  const email = async (links, includeNotes) => {
+    el('#share-email').click();
+    await until(() => el('#email-dialog[open] #email-preview a'), 'Missing email preview');
+    const body = el('#email-preview');
+    const linksShown = [...body.querySelectorAll('a')].map(link => link.href);
+    check(JSON.stringify(linksShown) === JSON.stringify([...links, repo]), 'Email changed the selected links or order');
+    check(body.textContent.includes('Studio Finch') &&
+      body.textContent.includes(includeNotes ? 'A private greeting.' : 'Enjoy the screening.'), 'Missing email credit or greeting');
+    check(body.textContent.includes('My original notes') === includeNotes, 'Email ignored Notes preference');
+    await until(() => el('#email-file')?.draggable, 'Email attachment did not become draggable');
+    dragFile('#email-file');
+    const status = () => el('#email-status').textContent;
+    if (['darwin', 'win32'].includes(window.curioDesktop.platform)) {
+      el('#email-open').click();
+      // The second mailer call fails so the user can still copy the preview.
+      const expected = includeNotes ? 'Couldn’t open a draft' : 'Check the draft';
+      await until(() => status().includes(expected) && !el('#email-dialog').inert, 'Missing email result: ' + expected);
+    }
+    el('#email-copy').click();
+    await until(() => status().includes('Paste'), 'Missing instructions after copying');
+    el('#email-close').click();
+    await until(() => !el('#email-dialog[open]') && el('#share-dialog[open]'), 'Could not return to sharing');
+  };
   check(!el('[data-topic="Technique"]'), 'Tag filters must stay within the collection');
   el('[data-topic="Color"]').click();
   check(count('#cards [data-item]') === 1 && el('[data-item="cinema"]'), 'Tag filter did not narrow the collection');
@@ -304,6 +347,10 @@ async function exerciseLibrary(visuals, repo) {
   check(parseBookmarks('<a href="' + repo + '">My own bookmark</a>').items.length === 1,
     'A deliberately saved link to Curio should still import');
   check(!el('#share-dialog [data-format=json]'), 'Unexpected JSON option');
+  await until(dragReady, 'Collection attachment did not become draggable');
+  dragFile('#share-drag');
+  dragFile('#share-preview');
+  await email(previews.map(card => card.url), false);
   el('#share-send').click();
   await until(() => !el('#share-dialog').inert, 'System picker did not return');
   check(!el('#send-dialog'), 'Unexpected format picker');
@@ -320,10 +367,18 @@ async function exerciseLibrary(visuals, repo) {
   fill(el('#share-message'), 'A private greeting.');
   check(!el('#share-dialog input[name=why]'), 'Share should have a single Notes control');
   const includeNotes = el('#share-dialog input[name=notes]');
+  await until(dragReady, 'Single-card attachment did not become draggable');
   includeNotes.click();
   check(el('#share-preview').textContent.includes('My original notes'), 'Opted-in notes missing');
+  check(!el('#share-drag').draggable && !el('#share-preview').draggable, 'Changed note setting left stale handles active');
+  await until(dragReady, 'Opted-in attachment did not become draggable');
+  dragFile('#share-preview');
+  await email([url], true);
   el('#share-send').click();
   await until(() => !el('#share-dialog').inert, 'Second share failed');
+  includeNotes.click();
+  check(!el('#share-drag').draggable && !el('#share-preview').draggable, 'Old attachment still exposes private notes');
+  el('#share-drag').dispatchEvent(new DragEvent('dragstart', {dataTransfer:new DataTransfer(), bubbles:true, cancelable:true}));
   await closeShare();
 
   const showSync = () => el('.sidebar [data-sync="show"]').click();
@@ -462,6 +517,7 @@ async function receivePage(html, commonUrl) {
 
 const timer = setTimeout(() => { console.error('Link interaction check timed out'); app.exit(1); }, 45000);
 app.once('browser-window-created', (_event, win) => {
+  win.webContents.startDrag = ({file}) => { draggedPages.push(readAttachment(file)); };
   win.webContents.session.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},
     (_details, done) => done({cancel:true}));
   win.webContents.once('did-finish-load', async () => {
@@ -491,14 +547,40 @@ app.once('browser-window-created', (_event, win) => {
       assert.ok(page.includes('Studio Finch') && page.includes('Enjoy the screening.'), 'Missing byline or message in HTML');
       assert.doesNotMatch(page, /<script|My original notes|example\.com\/reference|Explore the official Resolve|github\.com\/microsoft/i);
       assert.ok(previewRequests.includes(url), 'The selected link did not reach the preview service');
+      assert.equal(draggedPages.length, 5, 'Each ready handle should drag once and stale handles must stay inactive');
+      for (const attachment of draggedPages.slice(0, 3)) {
+        assert.equal(attachment, page, 'Dragging should produce the same collection as Save a copy');
+      }
+      const singlePage = draggedPages[3];
+      assert.equal(draggedPages[4], singlePage, 'Email and reader dragged different HTML');
+      assert.equal((singlePage.match(/<article data-mimati-card>/g) || []).length, 1);
+      assert.match(singlePage, /My original notes/);
+      assert.match(singlePage, /A private greeting/);
+      assert.equal(copies.length, 2);
+      for (const body of [copies[0].html, copies[0].text]) {
+        assert.match(body, /Studio Finch/);
+        assert.match(body, /Enjoy the screening/);
+        assert.doesNotMatch(body, /My original notes|example\.com\/reference|Explore the official Resolve|To watch|data:image/i);
+        for (const card of previews) assert.ok(body.replaceAll('&amp;', '&').includes(card.url), 'Copied preview lost a link');
+      }
+      assert.match(copies[0].html, /<table\b/);
+      for (const body of [copies[1].html, copies[1].text]) {
+        assert.match(body, /A private greeting/);
+        assert.match(body, /My original notes/);
+        assert.doesNotMatch(body, /blackmagicdesign\.com|blender\.org/);
+      }
       await verifySavedPage(url, previews);
       console.log('Reopened the HTML offline and checked the thumbnail, illustrations, original link and GitHub footer.');
       if (['darwin','win32'].includes(process.platform)) {
+        assert.deepEqual(drafts.map(draft => draft.page), [page, singlePage]);
+        assert.deepEqual(drafts.map(draft => MimatiMail.preview(draft.preview)), copies,
+          'Email drafts and clipboard should carry identical previews');
         assert.deepEqual(nativePages.map(packet => packet.format), ['html','html']);
         assert.equal(nativePages[0].content, page, 'Share and Save a copy should produce identical pages');
         assert.match(nativePages[1].content, /My original notes/);
         assert.match(nativePages[1].content, /A private greeting/);
       }
+      console.log('Verified file drags, email previews, privacy choices and clipboard handoff with OS actions stubbed.');
       await win.webContents.executeJavaScript("document.querySelector('#editor').close()");
       await win.webContents.executeJavaScript('(' + receivePage.toString() + ')(' +
         JSON.stringify(page) + ',' + JSON.stringify(url) + ')', true);

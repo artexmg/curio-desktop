@@ -88,6 +88,7 @@ async function photograph(web) {
     })()`);
     assert.ok(clip.x >= 0 && clip.y >= 0);
     if (name === 'theme') assert.ok(clip.width > 440 && clip.height > 500);
+    else if (name === 'email') assert.ok(clip.width > 600 && clip.height > 560);
     else if (name === 'receive') assert.ok(clip.width > 400 && clip.height > 370);
     else if (name === 'about') assert.ok(clip.width > 380 && clip.height > 360);
     else assert.ok(clip.width > 800 && clip.height > 500);
@@ -178,7 +179,19 @@ async function photograph(web) {
   await click('#share-dialog input[name=notes]');
   await click('#share-dialog input[name=tags]');
   assert.equal(await run('document.querySelectorAll("#share-preview article").length'), 2);
+  await run(`(async () => {
+    for (let i = 0; i < 80 && !document.querySelector('#share-drag').draggable; i++) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    if (!document.querySelector('#share-drag').draggable) throw Error('Missing collection drag');
+  })()`);
   await capture('sharing', '#share-dialog[open]');
+  await resize(1280, 1100);
+  await click('#share-email');
+  assert.equal(await run('document.querySelectorAll("#email-preview a").length'), 3);
+  await capture('email', '#email-dialog[open]');
+  await click('#email-close');
+  await resize(1280, 930);
   await click('#share-close');
   await run(`(async () => {
     while (document.getElementById('share-dialog')) await new Promise(resolve => setTimeout(resolve, 30));

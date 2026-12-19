@@ -60,6 +60,7 @@ jobs:
           binary="$app/Contents/MacOS/Mimati"
           test "$(lipo -archs "$binary")" = arm64
           test -s "$app/Contents/Resources/app.asar"
+          "$app/Contents/MacOS/MimatiMail" --self-test
           for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
             cmp "$file" "$app/Contents/Resources/licenses/mimati/$file"
           done

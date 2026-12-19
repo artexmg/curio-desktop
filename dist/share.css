@@ -131,3 +131,53 @@
 .share-options p { margin: 9px 0 12px; }
 #share-send { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 108px; }
 #share-dialog .dialog-footer button:disabled { opacity: .55; }
+
+#share-drag:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  line-height: 1.4;
+  user-select: none;
+}
+#share-drag strong { white-space: nowrap; font-size: 13px; color: var(--ink); }
+#share-drag svg, #email-file svg { flex: none; color: var(--accent); }
+#share-drag[draggable=true], #share-preview[draggable=true], #email-file[draggable=true] { cursor: grab; }
+#share-drag[draggable=true]:hover strong { color: var(--accent); }
+#share-preview[draggable=true] { user-select: none; }
+#share-pages { white-space: nowrap; }
+#share-email, #email-copy { font-size: 13px; }
+#email-dialog { width: min(650px, calc(100vw - 24px)); max-width: none; }
+#email-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#email-heading { font: 26px var(--serif); letter-spacing: -.5px; margin: 0; }
+#email-close { font-size: 24px; }
+#email-preview { overflow: auto; padding: 16px 24px; background: var(--bg); color-scheme: light; }
+#email-preview:focus-visible { outline-offset: -3px; }
+#email-preview a { text-underline-offset: 3px; }
+.email-actions { padding: 15px 24px 18px; border-top: 1px solid var(--line); }
+#email-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  padding: 10px 12px;
+  border: 1px dashed var(--strong-line);
+  border-radius: 8px;
+  user-select: none;
+}
+#email-file strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#email-file small { margin-left: auto; color: var(--secondary); flex: none; font-size: 12px; }
+#email-file[draggable=true]:hover { background: var(--wash); border-color: var(--accent); }
+#email-status { font-size: 13px; color: var(--secondary); line-height: 1.45; margin: 10px 0 14px; }
+.email-buttons { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+#email-save { margin-right: auto; font-size: 13px; }
+@media (max-width: 700px) {
+  #email-preview, .email-actions { padding: 12px; }
+  #share-drag { flex-wrap: wrap; gap: 4px; }
+  #share-drag span { flex-basis: 100%; }
+  #share-dialog .dialog-footer button { min-width: 0; font-size: 12px; padding: 11px 9px; }
+  #email-file small { max-width: 45%; }
+}

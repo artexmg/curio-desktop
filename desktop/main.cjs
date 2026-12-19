@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu, ShareMenu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, ShareMenu, nativeImage, clipboard } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
@@ -10,12 +10,15 @@ const { createUpdater } = require('./updater.cjs');
 const { createSync, syncFolder } = require('./sync.cjs');
 const { claimProfile } = require('./profile.cjs');
 const { createSharing, validateShareFile } = require('./share-system.cjs');
+const { createMailer } = require('./mail.cjs');
+require('../dist/mail-preview.js');
 
 const indexPath = path.resolve(__dirname, '../dist/index.html');
 const indexUrl = pathToFileURL(indexPath).href;
 let mainWindow;
 let store;
 let sharing;
+let compose;
 let pendingCapture = null;
 let metadataInFlight = 0;
 let updater;
@@ -81,6 +84,26 @@ function registerHandlers() {
   ipcMain.handle('curio:share-native', (event, output) => {
     assertSender(event);
     return sharing.native(mainWindow, output);
+  });
+  ipcMain.handle('curio:prepare-drag', (event, output) => {
+    assertSender(event);
+    return sharing.prepareDrag(mainWindow, output);
+  });
+  ipcMain.handle('curio:start-drag', (event, token) => {
+    assertSender(event);
+    return sharing.startDrag(mainWindow, token);
+  });
+  ipcMain.handle('curio:cancel-drag', (event, token) => {
+    assertSender(event);
+    return sharing.cancelDrag(mainWindow, token);
+  });
+  ipcMain.handle('curio:email-draft', (event, output) => {
+    assertSender(event);
+    return sharing.withAttachment(mainWindow, output, file => compose(file, output.preview));
+  });
+  ipcMain.handle('curio:copy-email', (event, preview) => {
+    assertSender(event);
+    clipboard.write(globalThis.MimatiMail.preview(preview));
   });
   ipcMain.handle('curio:share', async (event, {format, content, title}) => {
     assertSender(event);
@@ -197,8 +220,16 @@ else {
     const directory = app.getPath('userData');
     sharing = createSharing({
       directory, platform:process.platform, ShareMenu,
+      dragIcon:nativeImage.createFromPath(path.join(__dirname, '../dist/assets/icon.png')).resize({width:48,height:48}),
       helper:app.isPackaged ? path.join(process.resourcesPath, 'MimatiShare.exe')
         : path.resolve(__dirname, '../windows-share/out/MimatiShare.exe')
+    });
+    const mac = process.platform === 'darwin';
+    const binary = mac ? 'MimatiMail' : 'MimatiMail.exe';
+    compose = createMailer({
+      platform:process.platform,
+      helper:app.isPackaged ? path.join(mac ? path.dirname(process.execPath) : process.resourcesPath, binary)
+        : path.resolve(__dirname, mac ? '../mac-mail/out' : '../windows-mail/out', binary)
     });
     store = createSync({directory, store:createLibraryStore(path.join(directory, 'curio-library.json'))});
     updater = createUpdater({

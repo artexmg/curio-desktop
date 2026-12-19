@@ -28,4 +28,8 @@ Mimati-*.json
 
 # Hosting-specific configuration
 .openai/
+
+# Native desktop helpers
+mac-mail/out/
+windows-mail/out/
 windows-share/out/

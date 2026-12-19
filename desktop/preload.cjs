@@ -7,7 +7,12 @@ contextBridge.exposeInMainWorld('curioDesktop', Object.freeze({
   getSharePreview: (url, cover) => ipcRenderer.invoke('curio:share-preview', url, cover),
   sync: action => ipcRenderer.invoke('curio:sync', action),
   saveShare: output => ipcRenderer.invoke('curio:share', output),
+  prepareDrag: output => ipcRenderer.invoke('curio:prepare-drag', output),
+  startDrag: token => ipcRenderer.invoke('curio:start-drag', token),
+  cancelDrag: token => ipcRenderer.invoke('curio:cancel-drag', token),
+  copyEmail: preview => ipcRenderer.invoke('curio:copy-email', preview),
   ...(['darwin', 'win32'].includes(process.platform) ? {
+    emailDraft: output => ipcRenderer.invoke('curio:email-draft', output),
     shareNative: output => ipcRenderer.invoke('curio:share-native', output)
   } : {}),
   updates: action => ipcRenderer.invoke('curio:updates', action),

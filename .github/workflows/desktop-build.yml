@@ -1,6 +1,8 @@
 name: Desktop builds
 on:
   workflow_dispatch:
+  push:
+    branches: [feature/mimati-drag-email]
 jobs:
   build:
     strategy:
@@ -31,7 +33,7 @@ jobs:
       - run: npm run ${{ matrix.command }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Verify license files in the Mac ZIP
+      - name: Verify license files and test the mail helper in the Mac ZIP
         if: runner.os == 'macOS'
         shell: bash
         run: |
@@ -39,7 +41,10 @@ jobs:
           for file in LICENSE-MIT LICENSE-APACHE NOTICE; do
             unzip -p release/*.zip "Mimati.app/Contents/Resources/licenses/mimati/$file" | cmp "$file" -
           done
-      - name: Test packaged Windows app and share helper
+          helper='Mimati.app/Contents/MacOS/MimatiMail'
+          unzip -q release/*.zip "$helper" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$helper" --self-test
+      - name: Test packaged Windows app and share and mail helpers
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/check-windows-zip.ps1 -Archive 'release/Curio-Windows-x64.zip'

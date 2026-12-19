@@ -1,6 +1,6 @@
 {
   "name": "curio-personal-library",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "A visual home for websites, ideas, notes and clipped images.",
   "author": "Artlabs",
@@ -12,9 +12,9 @@
     "test:desktop": "electron scripts/check-link-actions.cjs",
     "test": "node --test desktop/*.test.cjs tests/*.test.cjs tests/*.test.mjs extension/*.test.mjs",
     "check": "node scripts/check.cjs",
-    "desktop:mac": "electron-builder --mac zip --arm64 --publish never",
-    "desktop:mac:installer": "electron-builder --mac dmg --arm64 --publish never",
-    "desktop:windows": "node windows-share/build.cjs && electron-builder --win zip --x64 --publish never",
+    "desktop:mac": "node mac-mail/build.cjs && electron-builder --mac zip --arm64 --publish never",
+    "desktop:mac:installer": "node mac-mail/build.cjs && electron-builder --mac dmg --arm64 --publish never",
+    "desktop:windows": "node windows-share/build.cjs && node windows-mail/build.cjs && electron-builder --win zip --x64 --publish never",
     "desktop:linux": "electron-builder --linux dir --x64 --publish never"
   },
   "devDependencies": {
@@ -38,6 +38,7 @@
       "hardenedRuntime": true,
       "entitlements": "desktop/entitlements.mac.plist",
       "entitlementsInherit": "desktop/entitlements.mac.plist",
+      "extraFiles": [{ "from": "mac-mail/out/MimatiMail", "to": "MacOS/MimatiMail" }],
       "target": [{ "target": "zip", "arch": ["arm64"] }]
     },
     "dmg": {
@@ -47,7 +48,10 @@
     "win": {
       "executableName": "Curio",
       "icon": "desktop/icon.ico",
-      "extraResources": [{ "from": "windows-share/out/MimatiShare.exe", "to": "MimatiShare.exe" }],
+      "extraResources": [
+        { "from": "windows-share/out/MimatiShare.exe", "to": "MimatiShare.exe" },
+        { "from": "windows-mail/out/MimatiMail.exe", "to": "MimatiMail.exe" }
+      ],
       "artifactName": "Curio-Windows-x64.${ext}",
       "target": [{ "target": "zip", "arch": ["x64"] }]
     },

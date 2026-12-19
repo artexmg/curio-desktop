@@ -8,7 +8,7 @@ function icon(name,cls=''){return `<svg class="icon ${cls}" viewBox="0 0 24 24" 
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 let library, db, saveQueue=Promise.resolve(), current={view:'all',collection:'',type:'all',query:'',sort:MimatiOrder.sort(),tag:'',layout:CurioViews.read()}, draft, editorDirty=false, formBusy=false, libraryBusy=false;
 const desktop=window.curioDesktop;
-const appVersion = desktop?.version || '0.4.0';
+const appVersion = desktop?.version || '0.5.0';
 const about = document.querySelector('#about-dialog');
 about.querySelector('[data-theme-icon]').src = MimatiTheme.icon;
 const projectUrl = M.PROJECT_URL;
