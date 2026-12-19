@@ -10,3 +10,7 @@ Click the Mimati icon on a web page, or press **Ctrl+Shift+9** on Windows or **‚
 A new tab tries to open the draft in Mimati. Allow the browser prompt or click **Open Mimati** there if needed. Review the draft and save it in the app. Close the extra tab when finished.
 
 The clipper sends the page title and URL, a chosen link, or a passage you explicitly clip to the local app. It uses no cloud service and stores no collection. The desktop link includes the clipping, so avoid sharing secrets this way.
+
+## License
+
+Choose [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) for the clipper code. See [NOTICE](NOTICE) for use of the Mimati name and Colibr√≠ icon.

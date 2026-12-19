@@ -1,0 +1,38 @@
+Mimati
+Copyright (c) 2026 Artlabs and the Mimati contributors
+https://github.com/artexmg/mimati
+
+Software
+
+You may use Mimati's original code and documentation under either the MIT
+License (LICENSE-MIT) or the Apache License, Version 2.0 (LICENSE-APACHE),
+at your option. This includes the desktop app, both browser clippers,
+the sharing tools and the Windows share helper.
+SPDX-License-Identifier: MIT OR Apache-2.0
+
+Third-party materials, including Electron and Chromium, retain their own
+licenses and notices. Any future hosted services may have separate terms.
+
+Brand
+
+Artlabs reserves the Mimati name, wordmark and Colibrí logo, including the
+Amate variation and app and clipper icons. The software licenses exclude
+the logo and wordmark artwork. They grant no trademark rights.
+
+Artlabs permits you to display these marks when identifying Mimati, showing
+screenshots, running the app or redistributing unmodified copies of Mimati
+and its clippers. Use distinct branding for your own product. Do not imply
+Artlabs sponsors or endorses it. This policy does not limit rights you
+already have under applicable law.
+
+Collections and sharing
+
+You keep your rights to your original notes and collections. The software
+licenses do not apply to your content. Linked and clipped works remain
+subject to their owners' rights.
+
+You may save, print, publish and forward the HTML pages Mimati generates,
+including the embedded page template, bundled illustrations and unaltered
+Mimati branding, without attaching separate license files. This additional
+permission applies to Mimati's own material in the pages. It does not grant
+rights to anyone else's content.

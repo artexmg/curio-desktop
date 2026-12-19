@@ -24,6 +24,12 @@ The first install downloads Electron. Use a test library when developing. Runnin
 
 The browser preview uses IndexedDB and the same frontend. Its library is independent of the desktop profile. Keep `dist/` tracked. Keep personal libraries, exports, signing material and access tokens out of version control.
 
+## Licensing and distribution
+
+Mimati’s original code is available under [MIT](../LICENSE-MIT) or [Apache 2.0](../LICENSE-APACHE). Read [NOTICE](../NOTICE) for the separate branding terms and permission to share generated pages.
+
+Each unpacked clipper carries copies of all three files. Keep them identical to the root files when making changes. The desktop builds copy the root files to `Contents/Resources/licenses/mimati/` on Mac and `resources/licenses/mimati/` on Windows. The installer checks compare the packaged files with the originals. Keep Electron and Chromium notices with the app.
+
 ## Test changes
 
 ```sh

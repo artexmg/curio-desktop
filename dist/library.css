@@ -110,11 +110,17 @@
 .about-heading p span[aria-hidden]{margin:0 4px}
 .about-heading strong{color:var(--ink)}
 .about-tagline{margin:23px 0 8px;font:21px/1.3 var(--serif);color:var(--ink)}
-.about-tagline em{color:var(--accent-dark)}
-.about-description{margin:0 auto 20px;max-width:290px;font:14px/1.55 var(--sans);color:var(--secondary)}
+.about-tagline em{display:inline-block;color:var(--accent-dark)}
+.about-description{margin:0 auto 20px;max-width:290px;font:14px/1.55 var(--sans);color:var(--secondary);text-wrap:balance}
+@media(max-width:365px){
+  .about-heading p span[aria-hidden]{display:none}
+  #about-version{display:block}
+}
 #about-project{font-size:14px;background:var(--accent-dark);padding:12px 20px}
 #about-project:hover{background:var(--accent-hover)}
-#about-dialog nav{margin-top:24px;padding-top:15px;border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px 24px;flex-wrap:wrap}
+.about-promise{margin:16px 0 0;color:var(--secondary);font:13px/1.5 var(--sans);text-wrap:balance}
+#about-license{color:var(--accent-dark);text-decoration:underline;text-underline-offset:3px}
+#about-dialog nav{margin-top:16px;padding-top:15px;border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px 24px;flex-wrap:wrap}
 #about-dialog nav a{padding:5px 0;color:var(--ink);font-size:13px}
 #about-dialog nav a:hover{text-decoration:underline;text-underline-offset:3px}
 

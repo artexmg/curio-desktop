@@ -5,7 +5,7 @@
   "description": "A visual home for websites, ideas, notes and clipped images.",
   "author": "Artlabs",
   "repository": "github:artexmg/mimati",
-  "license": "UNLICENSED",
+  "license": "(MIT OR Apache-2.0)",
   "main": "desktop/main.cjs",
   "scripts": {
     "start": "electron .",
@@ -27,6 +27,9 @@
     "asar": true,
     "directories": { "output": "release" },
     "files": ["dist/**/*", "desktop/*.cjs", "!desktop/*.test.cjs", "package.json"],
+    "extraResources": [
+      { "from": ".", "to": "licenses/mimati", "filter": ["LICENSE-MIT", "LICENSE-APACHE", "NOTICE"] }
+    ],
     "protocols": [{ "name": "Save to Mimati", "schemes": ["curio"] }],
     "mac": {
       "icon": "desktop/icon.icns",

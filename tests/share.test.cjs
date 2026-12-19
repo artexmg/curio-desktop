@@ -111,12 +111,14 @@ test('both HTML readers link to the official project once in the footer, outside
   ]) {
     const links = page.match(/<a\b[^>]*\bdata-curio-project\b[^>]*>[^<]*<\/a>/g) || [];
     assert.equal(links.length, 1);
-    assert.ok(page.match(/<footer>([\s\S]*?)<\/footer>/)?.[1].includes(links[0]));
+    const footer = page.match(/<footer>([\s\S]*?)<\/footer>/)?.[1];
+    assert.ok(footer?.includes(links[0]));
     assert.ok(links[0].includes(`href="${repo}"`));
     assert.match(links[0], /target="_blank"/);
     assert.match(links[0], /rel="noopener noreferrer"/);
     assert.match(links[0], />Get Mimati on GitHub ↗<\/a>/);
-    assert.match(page, /Made with curiosity by Artlabs/);
+    assert.match(footer, /Made with curiosity by Artlabs/);
+    assert.ok(footer.includes('Open source. Runs locally. No login. No nonsense.'));
     assert.ok(page.includes(logo), 'The offline reader should include the current Mimati mark');
     assert.doesNotMatch(page, /<script|<link |<img [^>]*src="https?:/i);
   }

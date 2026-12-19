@@ -8,6 +8,11 @@ Expand-Archive -LiteralPath $Archive -DestinationPath $folder
 # Keep the Windows executable name and profile stable for the single-instance lock.
 $exe = Join-Path $folder 'Curio.exe'
 if (!(Test-Path $exe) -or !(Test-Path (Join-Path $folder 'resources/app.asar'))) { throw 'Missing app files' }
+foreach ($file in 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE') {
+  $source = Get-FileHash -LiteralPath (Join-Path $PSScriptRoot "../$file")
+  $packaged = Get-FileHash -LiteralPath (Join-Path $folder "resources/licenses/mimati/$file")
+  if ($source.Hash -ne $packaged.Hash) { throw "Packaged $file differs from source" }
+}
 $installers = Get-ChildItem -LiteralPath $folder -File -Recurse -Filter '*.exe' | Where-Object { $_.Name -match 'setup|uninstall' }
 if ($installers) { throw 'Unexpected installer in Windows ZIP' }
 

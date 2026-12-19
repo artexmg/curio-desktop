@@ -14,6 +14,7 @@ about.querySelector('[data-theme-icon]').src = MimatiTheme.icon;
 const projectUrl = M.PROJECT_URL;
 about.querySelector('#about-version').textContent = 'Version ' + appVersion;
 about.querySelector('#about-project').href = projectUrl;
+about.querySelector('#about-license').href = projectUrl + '#license';
 about.querySelector('#about-guide').href = projectUrl + '/blob/main/docs/guide.md';
 about.querySelector('#about-download').href = projectUrl + '/releases/latest';
 about.querySelector('button').addEventListener('click', () => about.close());

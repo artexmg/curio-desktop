@@ -4,6 +4,7 @@
   <p>Made with curiosity by <strong>Artlabs</strong></p>
   <p><strong>Save the link. Remember why.</strong></p>
   <p>A visual library for the articles, videos, recipes and projects you want to come back to.<br>Keep notes and screenshots beside each link, right on your computer.</p>
+  <p><a href="#license">Open source.</a> Runs locally. No login. No nonsense.</p>
   <p>
     <strong><a href="https://github.com/artexmg/mimati/releases/latest/download/Curio-Windows-x64.zip">Windows x64 ZIP</a></strong>
     &nbsp; · &nbsp;
@@ -85,3 +86,9 @@ For a second computer, choose **Sync devices** and connect a private OneDrive, D
 [Set up sync and backups](docs/guide.md#sync-devices) · [Install and update](docs/guide.md#install-and-open) · [Run from source](docs/development.md)
 
 The Windows app is unsigned and the Mac build is ad hoc signed without notarization. Your computer may show a warning on first launch.
+
+## License
+
+Use Mimati’s code under your choice of [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE). This includes the desktop app, both browser clippers and the sharing tools.
+
+Your notes and collections stay yours. Feel free to share the HTML pages with the hummingbird included. Artlabs reserves the Mimati name and Colibrí logo for the project. See [NOTICE](NOTICE) for details on branding, shared pages and third-party content.

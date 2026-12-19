@@ -218,6 +218,8 @@ async function exerciseLibrary(visuals, repo) {
   el('[data-action="about"]').click();
   check(el('#about-dialog[open] strong')?.textContent === 'Artlabs', 'Author missing from About');
   check(el('#about-version').textContent === 'Version ' + window.curioDesktop.version, 'Wrong version in About');
+  check(el('#about-license').href === repo + '#license', 'Wrong license link');
+  check(el('.about-promise').textContent === 'Open source. Runs locally. No login. No nonsense.', 'Missing About message');
   check(el('#about-guide').href === repo + '/blob/main/docs/guide.md', 'Wrong guide link');
   check(el('#about-download').href === repo + '/releases/latest', 'Wrong release link');
   el('#about-project').click();

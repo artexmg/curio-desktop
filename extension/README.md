@@ -24,3 +24,7 @@ The clipper starts in desktop-only mode. To enable **Open in web app** for your 
 - Desktop handoff uses `curio://save?url=...&title=...&why=...&notes=...` with `URLSearchParams`. The packaged app registers this protocol.
 - Web handoff appends `#capture=` and the result of `encodeURIComponent(JSON.stringify({url,title,why,notes}))` to the configured destination.
 - Run `node --test extension/capture.test.mjs` from the repository root to verify URL validation, destination checks and text encoding.
+
+## License
+
+Choose [MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE) for the clipper code. See [NOTICE](NOTICE) for use of the Mimati name and Colibrí icon.

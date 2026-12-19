@@ -17,7 +17,9 @@ Mimati opens with six examples. **Start my collection** removes untouched exampl
 
 Choose **On this device → About Mimati** to check your version, see the Artlabs credit and open the [official GitHub repository](https://github.com/artexmg/mimati), this guide or the latest release. On Mac, you can also choose **Mimati → About Mimati**. On Windows, press **Alt** to show the menu bar, then choose **Help → About Mimati**.
 
-![About Mimati with the Artlabs credit, version and links to GitHub, the guide and the latest release.](images/about.png)
+Select **Open source** in About to read the [license options](../README.md#license). You keep the rights to your own notes and can forward a shared HTML page with its Mimati logo. Check that you have permission to share any clippings you include.
+
+![About Mimati with the Artlabs credit, version and links to GitHub, licensing, the guide and the latest release.](images/about.png)
 
 ## Choose a theme
 
